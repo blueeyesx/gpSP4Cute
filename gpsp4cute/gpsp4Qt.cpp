@@ -36,6 +36,27 @@ MEmulatorAdaptation* g_adaption;
 
 extern u16* g_screenptr;
 
+// Nokia E6 QWERTY fallback mapping. Keep native-scancode mapping too,
+// since the existing configurable key mapper uses it.
+static quint32 gpspKeyFromQtKey(int key)
+{
+    switch (key)
+    {
+    case Qt::Key_Up:        return BUTTON_UP;
+    case Qt::Key_Down:      return BUTTON_DOWN;
+    case Qt::Key_Left:      return BUTTON_LEFT;
+    case Qt::Key_Right:     return BUTTON_RIGHT;
+    case Qt::Key_Return:
+    case Qt::Key_Enter:     return BUTTON_A;
+    case Qt::Key_Space:     return BUTTON_B;
+    case Qt::Key_Q:         return BUTTON_L;
+    case Qt::Key_P:         return BUTTON_R;
+    case Qt::Key_Backspace: return BUTTON_START;
+    case Qt::Key_Shift:     return BUTTON_SELECT;
+    default:                return 0;
+    }
+}
+
 gpsp4Qt::gpsp4Qt(QWidget *parent)
     : QWidget(parent), m_buf(NULL), m_softKeys(0), m_hardKeys(0), m_errorDialog(NULL)
 {
@@ -203,44 +224,53 @@ void gpsp4Qt::setRemoteControl( QRemoteControlKeys* remote )
     m_remotecontrol = remote;
 }
 
-void gpsp4Qt::keyPressEvent( QKeyEvent * event)
+void gpsp4Qt::keyPressEvent(QKeyEvent *event)
 {
     __DEBUG_IN
     __DEBUG2("Key Pressed: ", event->text());
 
-    quint32 c = event->nativeScanCode();
+    quint32 scanCode = event->nativeScanCode();
+    __DEBUG2("key pressed, scancode is ", scanCode);
 
-    __DEBUG2("key pressed, scancode is ", c );
-    for(TInt i=0;i<10;i++)
+    for (TInt i = 0; i < 10; ++i)
     {
-    if(c==m_settings.iScanKeyTable[i])
-        {
-        m_hardKeys |= KAntKeyTable[i];
-        }
+        if (scanCode != 0 && scanCode == m_settings.iScanKeyTable[i])
+            m_hardKeys |= KAntKeyTable[i];
     }
 
+    // Qt key fallback makes the E6 QWERTY and navigation keys usable
+    // even when the platform reports a zero or firmware-specific scancode.
+    m_hardKeys |= gpspKeyFromQtKey(event->key());
+
+    if (event->key() == Qt::Key_Escape)
+        showAntSnesMenu();
+
+    event->accept();
+    __DEBUG_OUT
 }
 
-void gpsp4Qt::keyReleaseEvent(QKeyEvent* event)
+void gpsp4Qt::keyReleaseEvent(QKeyEvent *event)
 {
     __DEBUG_IN
-    quint32 c = event->nativeScanCode();
+    quint32 scanCode = event->nativeScanCode();
+    __DEBUG2("key released, scancode is ", scanCode);
 
-    __DEBUG2("key released, scancode is ", c );
-    for(TInt i=0;i<10;i++)
-        {
-        if(c==m_settings.iScanKeyTable[i])
-            {
+    for (TInt i = 0; i < 10; ++i)
+    {
+        if (scanCode != 0 && scanCode == m_settings.iScanKeyTable[i])
             m_hardKeys &= ~KAntKeyTable[i];
-            }
-        }
-    __DEBUG_OUT
     }
+
+    m_hardKeys &= ~gpspKeyFromQtKey(event->key());
+    event->accept();
+    __DEBUG_OUT
+}
 
 void gpsp4Qt::LoadROM(QString rom, TGPSPSettings antSettings )
 {
     __DEBUG_IN
     m_currentROM = rom;
+    setFocus();
     updateSettings( antSettings );
     emit( doLoadROM( rom, antSettings ));
     emit(Start());
