@@ -1,0 +1,64 @@
+name: Replace repository with gpSP4Cute-E6 ZIP
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  replace:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout main branch
+        uses: actions/checkout@v4
+        with:
+          ref: master
+          fetch-depth: 1
+
+      - name: Extract ZIP and replace repository contents
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          ZIP_PATH="gpSP4Cute-E6.zip"
+          WORKFLOW_PATH=".github/workflows/replace-from-e6-zip.yml"
+
+          test -f "$ZIP_PATH"
+          cp "$WORKFLOW_PATH" /tmp/replace-from-e6-zip.yml
+          git show "HEAD:$ZIP_PATH" > /tmp/gpsp4cute-e6.zip
+
+          mkdir -p /tmp/gpsp4cute-e6
+          unzip -q /tmp/gpsp4cute-e6.zip -d /tmp/gpsp4cute-e6
+
+          shopt -s dotglob nullglob
+          entries=(/tmp/gpsp4cute-e6/*)
+          if [[ ${#entries[@]} -eq 1 && -d "${entries[0]}" ]]; then
+            SOURCE_DIR="${entries[0]}"
+          else
+            SOURCE_DIR="/tmp/gpsp4cute-e6"
+          fi
+
+          # Remove every existing repository item except Git metadata.
+          find . -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf -- {} +
+
+          # Copy the ZIP contents, including hidden files.
+          cp -a "$SOURCE_DIR"/. .
+
+          # Keep this workflow available for future maintenance.
+          mkdir -p .github/workflows
+          cp /tmp/replace-from-e6-zip.yml "$WORKFLOW_PATH"
+
+      - name: Commit replacement
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "No repository changes detected."
+            exit 0
+          fi
+          git commit -m "Replace repository with gpSP4Cute-E6 source"
+          git push origin HEAD:master
