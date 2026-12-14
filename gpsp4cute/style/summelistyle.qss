@@ -44,7 +44,12 @@ QCheckBox {
 
 
 QCheckBox:focus {
-  color: #F8F8F8;
+  color: #75ffb2;
+}
+
+QSlider::handle:horizontal:focus {
+  background: #ffffff;
+  border: 2px solid #75ffb2;
 }
 
 
@@ -81,6 +86,11 @@ QPushButton:pressed {
   background: #292929;
 }
 
+/* focus highlight, needed to navigate with the physical keys */
+QPushButton:focus {
+  border: 2px solid #75ffb2;
+}
+
 
 /* QComboBox/QDateTime specials */
 QComboBox, QDateTimeEdit {
@@ -96,7 +106,7 @@ QComboBox, QDateTimeEdit {
 
 
 QComboBox:focus, QDateTimeEdit:focus {
-  border: 1px solid #666;
+  border: 2px solid #75ffb2;
   color: #F8F8F8;
 }
 

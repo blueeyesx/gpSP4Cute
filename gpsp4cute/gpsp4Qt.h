@@ -23,6 +23,9 @@
 
 #include <QtGui/QMainWindow>
 #include <QKeyEvent>
+#include <QShowEvent>
+#include <QHideEvent>
+#include <QRect>
 #include <QList>
 #include <QThread>
 #include <QtOpenGL/QGLWidget>
@@ -62,6 +65,8 @@ public slots:
 
 protected:
     void paintEvent(QPaintEvent *);
+    void showEvent(QShowEvent *);
+    void hideEvent(QHideEvent *);
 
 public: //From MEmulatorAdaptation
     quint32 getGpspKeys();
@@ -94,6 +99,9 @@ private slots:
 	void listencontrols();
     
 private:
+    QRect gameRect() const;
+    quint32 hardKeyMask(QKeyEvent* event) const;
+    bool isMenuKey(QKeyEvent* event) const;
     void LoadButtons();
     void ApplyTransparency(QPixmap &pm, QString png);
 
@@ -121,6 +129,7 @@ private:
     int m_buttonOpacity;
     int m_stretch;
     int m_screenHeight;
+    bool m_inMenu;
 };
 
 #endif // GPSP4QT_H

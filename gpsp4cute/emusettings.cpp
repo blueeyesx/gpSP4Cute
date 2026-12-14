@@ -21,15 +21,29 @@
 #include <QString>
 #include <QSettings>
 #include <QDir>
+#include <QApplication>
+#include <QKeyEvent>
+#include <QAbstractButton>
+#include <QComboBox>
+#include <QSlider>
+#include <QAbstractScrollArea>
+#include <QMetaObject>
 
 #include "emusettings.h"
 #include "cuteDebug.h"
 
-#define KSettingsVersion 10
+#define KSettingsVersion 11
 
 EmuSettings::EmuSettings(QWidget *parent)
     : QMainWindow(parent)
 {
+	// never leave these uninitialised, the key navigation checks them
+	keydialog = NULL;
+	about = NULL;
+	errorDialog = NULL;
+	remotecontrol = NULL;
+	currentWidget = EMainWidget;
+
 	loadSettings();
 	
 	ui.setupUi(this);
@@ -94,6 +108,10 @@ EmuSettings::EmuSettings(QWidget *parent)
 	romloaded = false;
 	settingsChanged = false;
 	errorDialog = NULL;
+
+	// physical keyboard navigation (Nokia E6 and other QWERTY / D-pad phones)
+	qApp->installEventFilter(this);
+	focusDefault();
 }
 
 EmuSettings::~EmuSettings()
@@ -180,6 +198,7 @@ void EmuSettings::showFileMenu()
 		fileview->show();
 		currentWidget = EFileWidget;
 		}
+	focusDefault();
 	}
 
 void EmuSettings::keyConfig()
@@ -189,6 +208,8 @@ void EmuSettings::keyConfig()
     remotecontrol->subscribeKeyEvent( keydialog );
     keydialog->show();
     keydialog->setFocus();
+    // the key config must see every key, including arrows and OK
+    keydialog->grabKeyboard();
     }
 
 void EmuSettings::DPadSettings( int settings )
@@ -242,6 +263,7 @@ void EmuSettings::showAudioSettings()
 		audiosettings->show();
 		currentWidget = EAudioWidget;
 		}
+	focusDefault();
 	}
 
 void EmuSettings::showVideoSettings()
@@ -260,6 +282,7 @@ void EmuSettings::showVideoSettings()
 		currentWidget = EVideoWidget;
 		}
 	
+	focusDefault();
 	}
 
 void EmuSettings::showControlSettings()
@@ -277,6 +300,7 @@ void EmuSettings::showControlSettings()
 		keysettings->show();
 		currentWidget = EKeyWidget;
 		}
+	focusDefault();
 	}
 
 void EmuSettings::setAudioOn( int audioOn )
@@ -303,9 +327,11 @@ void EmuSettings::keyconfigDone()
 	//take the keyevents away, so it doesn't crash
 	remotecontrol->subscribeKeyEvent( this );
     //Delete the dialog
+	keydialog->releaseKeyboard();
 	keydialog->hide();
     delete keydialog;
     keydialog = NULL;
+    focusDefault();
     }
 
 void EmuSettings::exit()
@@ -360,6 +386,10 @@ void EmuSettings::aboutClicked()
 	connect( about, SIGNAL(closeDialog()), this, SLOT( closeAboutDialog() ));
 	about->show();
 	about->setFocus();
+	applyFocusPolicy( about );
+	QAbstractButton* closeBtn = about->findChild<QAbstractButton*>();
+	if( closeBtn )
+		closeBtn->setFocus( Qt::OtherFocusReason );
 	__DEBUG_OUT
 	}
 
@@ -369,6 +399,7 @@ void EmuSettings::closeAboutDialog()
 	disconnect( about, SIGNAL(closeDialog()), this, SLOT( closeAboutDialog() ));
 	delete about;
 	about = NULL;
+	focusDefault();
 	__DEBUG_OUT
 	}
 
@@ -473,7 +504,7 @@ void EmuSettings::setDefaultSettings()
 	gpspsettings.iVolume = 4;
 	gpspsettings.iLastSlot = 1;
         gpspsettings.iDpadSettings = 0;
-        gpspsettings.iStretch = 1;
+        gpspsettings.iStretch = TGPSPSettings::EMedium; // keep aspect ratio (3:2) on the 640x480 E6 screen
         gpspsettings.iButtonOpacity = 4;
         gpspsettings.iButtonSettings = 0;
 	__DEBUG_OUT
@@ -539,3 +570,263 @@ void EmuSettings::loadSettings()
         gpspsettings.iButtonSettings = settings.value("gpsp_ButtonSettings").toInt();
 	__DEBUG_OUT
 	}
+
+
+// ---------------------------------------------------------------------------
+// Physical key navigation
+// ---------------------------------------------------------------------------
+
+void EmuSettings::showEvent(QShowEvent* event)
+{
+    QMainWindow::showEvent(event);
+
+    // The forms were drawn for 640x360. The Nokia E6 is 640x480 in landscape,
+    // so center the content vertically instead of leaving an empty strip.
+    int m = qMax(0, (height() - 360) / 2);
+    setContentsMargins(0, m, 0, m);
+
+    qApp->installEventFilter(this);
+    activateWindow();
+    focusDefault();
+}
+
+void EmuSettings::hideEvent(QHideEvent* event)
+{
+    QMainWindow::hideEvent(event);
+    qApp->removeEventFilter(this);
+}
+
+// Buttons, combo boxes and sliders must be focusable or no key reaches them.
+// (The S60 style may clear the focus policy of touch-only widgets.)
+void EmuSettings::applyFocusPolicy(QWidget* root)
+{
+    if( root == NULL )
+        return;
+    QList<QWidget*> widgets = root->findChildren<QWidget*>();
+    widgets.append( root );
+    foreach( QWidget* w, widgets )
+        {
+        if( qobject_cast<QAbstractButton*>(w) || qobject_cast<QComboBox*>(w)
+            || qobject_cast<QSlider*>(w) )
+            {
+            w->setFocusPolicy( Qt::StrongFocus );
+            }
+        }
+}
+
+QWidget* EmuSettings::currentViewRoot()
+{
+    switch( currentWidget )
+        {
+        case EAudioWidget: return audiosettings;
+        case EVideoWidget: return antvideosettings;
+        case EKeyWidget:   return keysettings;
+        case EFileWidget:  return fileview;
+        default:           return NULL;
+        }
+}
+
+void EmuSettings::focusDefault()
+{
+    applyFocusPolicy( this );
+
+    QWidget* target = NULL;
+    QWidget* root = currentViewRoot();
+    if( root != NULL )
+        {
+        // first control (top-left) of the open sub page
+        int best = 0x7fffffff;
+        QList<QWidget*> list = root->findChildren<QWidget*>();
+        foreach( QWidget* w, list )
+            {
+            if( !w->isVisible() || !w->isEnabled() || !( w->focusPolicy() & Qt::TabFocus ) )
+                continue;
+            QPoint p = w->mapTo( root, QPoint( 0, 0 ) );
+            int score = p.y() * 1000 + p.x();
+            if( score < best )
+                {
+                best = score;
+                target = w;
+                }
+            }
+        }
+    if( target == NULL )
+        target = ui.ContinueButton;
+    if( target != NULL && target->isVisible() )
+        target->setFocus( Qt::OtherFocusReason );
+}
+
+// Nearest focusable widget in the pressed direction.
+QWidget* EmuSettings::findNeighbour(QWidget* from, int key)
+{
+    QPoint a = from->mapToGlobal( from->rect().center() );
+    QWidget* best = NULL;
+    int bestScore = 0x7fffffff;
+
+    QList<QWidget*> list = findChildren<QWidget*>();
+    foreach( QWidget* w, list )
+        {
+        if( w == from || !w->isVisible() || !w->isEnabled()
+            || !( w->focusPolicy() & Qt::TabFocus ) )
+            continue;
+        QPoint b = w->mapToGlobal( w->rect().center() );
+        int dx = b.x() - a.x();
+        int dy = b.y() - a.y();
+        int primary = 0;
+        int secondary = 0;
+        switch( key )
+            {
+            case Qt::Key_Up:
+                if( dy >= -2 ) continue;
+                primary = -dy; secondary = qAbs( dx );
+                break;
+            case Qt::Key_Down:
+                if( dy <= 2 ) continue;
+                primary = dy; secondary = qAbs( dx );
+                break;
+            case Qt::Key_Left:
+                if( dx >= -2 ) continue;
+                primary = -dx; secondary = qAbs( dy );
+                break;
+            default: // Right
+                if( dx <= 2 ) continue;
+                primary = dx; secondary = qAbs( dy );
+                break;
+            }
+        int score = primary + secondary * 3;
+        if( score < bestScore )
+            {
+            bestScore = score;
+            best = w;
+            }
+        }
+    return best;
+}
+
+void EmuSettings::goBack()
+{
+    if( about != NULL && about->isVisible() )
+        {
+        closeAboutDialog();
+        }
+    else if( currentWidget == EFileWidget )
+        showFileMenu();
+    else if( currentWidget == EAudioWidget )
+        showAudioSettings();
+    else if( currentWidget == EVideoWidget )
+        showVideoSettings();
+    else if( currentWidget == EKeyWidget )
+        showControlSettings();
+    else if( romloaded )
+        continueClicked();
+}
+
+bool EmuSettings::eventFilter(QObject* obj, QEvent* event)
+{
+    if( event->type() != QEvent::KeyPress && event->type() != QEvent::KeyRelease )
+        return QMainWindow::eventFilter( obj, event );
+
+    // The key config page records raw keys, never touch them
+    if( keydialog != NULL && keydialog->isVisible() )
+        return false;
+
+    QKeyEvent* ke = static_cast<QKeyEvent*>( event );
+    const bool press = ( event->type() == QEvent::KeyPress );
+    const int k = ke->key();
+    QWidget* fw = QApplication::focusWidget();
+
+    const bool isArrow = ( k == Qt::Key_Up || k == Qt::Key_Down
+                           || k == Qt::Key_Left || k == Qt::Key_Right );
+    const bool isSelect = ( k == Qt::Key_Select );
+    const bool isEnter = ( k == Qt::Key_Return || k == Qt::Key_Enter );
+    const bool isBack = ( k == Qt::Key_Escape || k == Qt::Key_Back || k == Qt::Key_Context2 );
+
+    // nothing focused in the menu: first arrow / OK press picks a control
+    if( fw == NULL )
+        {
+        if( obj == this && isVisible() && ( isArrow || isSelect || isEnter ) )
+            {
+            if( press )
+                focusDefault();
+            return true;
+            }
+        return false;
+        }
+
+    // handle each key press once, at the focused widget
+    if( obj != fw )
+        return false;
+
+    const bool inOurWindow = ( fw->window() == this );
+
+    // OK / Enter: press the focused control
+    if( isSelect || ( isEnter && inOurWindow ) )
+        {
+        QAbstractButton* button = qobject_cast<QAbstractButton*>( fw );
+        QComboBox* combo = qobject_cast<QComboBox*>( fw );
+        if( button == NULL && combo == NULL )
+            {
+            if( !isSelect )
+                return false;
+            // e.g. the file list in the ROM dialog: OK acts like Enter
+            if( press && !ke->isAutoRepeat() )
+                {
+                QKeyEvent down( QEvent::KeyPress, Qt::Key_Return, ke->modifiers() );
+                QKeyEvent up( QEvent::KeyRelease, Qt::Key_Return, ke->modifiers() );
+                QApplication::sendEvent( fw, &down );
+                QApplication::sendEvent( fw, &up );
+                }
+            return true;
+            }
+        if( press && !ke->isAutoRepeat() )
+            {
+            if( button != NULL )
+                button->click();
+            else
+                combo->showPopup();
+            }
+        return true;
+        }
+
+    if( !inOurWindow )
+        return false;   // file dialog, combo popup: they navigate themselves
+
+    // Back / Esc
+    if( isBack )
+        {
+        if( press && !ke->isAutoRepeat() )
+            QMetaObject::invokeMethod( this, "goBack", Qt::QueuedConnection );
+        return true;
+        }
+
+    if( isArrow )
+        {
+        // scrolling text (about page) and sliders keep their own arrows
+        if( qobject_cast<QAbstractScrollArea*>( fw ) != NULL )
+            return false;
+        if( qobject_cast<QSlider*>( fw ) != NULL && ( k == Qt::Key_Left || k == Qt::Key_Right ) )
+            return false;
+
+        QComboBox* combo = qobject_cast<QComboBox*>( fw );
+        if( combo != NULL && ( k == Qt::Key_Left || k == Qt::Key_Right ) )
+            {
+            if( press )
+                {
+                int i = combo->currentIndex() + ( k == Qt::Key_Right ? 1 : -1 );
+                if( i >= 0 && i < combo->count() )
+                    combo->setCurrentIndex( i );
+                }
+            return true;
+            }
+
+        if( press )
+            {
+            QWidget* next = findNeighbour( fw, k );
+            if( next != NULL )
+                next->setFocus( Qt::TabFocusReason );
+            }
+        return true;
+        }
+
+    return false;
+}

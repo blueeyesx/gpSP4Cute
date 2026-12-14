@@ -27,6 +27,9 @@ keyconfigdialog::keyconfigdialog(QWidget *parent)
     : QWidget(parent)
 {
 	ui.setupUi(this);
+	// without a focus policy the dialog never receives the physical keys
+	setFocusPolicy(Qt::StrongFocus);
+	ui.cancelButton->setFocusPolicy(Qt::NoFocus);
 	
 	connect(ui.cancelButton, SIGNAL(clicked()), this, SLOT(cancelClicked()));
 	round = 0;
@@ -39,6 +42,9 @@ keyconfigdialog::~keyconfigdialog()
 
 void keyconfigdialog::keyPressEvent( QKeyEvent * event)
     {
+	// holding a key would otherwise skip through all the buttons
+	if( event->isAutoRepeat() )
+		return;
 	updateText();
 	
 	if( event->key() != 0 )

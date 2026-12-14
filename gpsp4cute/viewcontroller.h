@@ -24,7 +24,7 @@
 #include <QObject>
 #include <QString>
 
-#include "gpsp4qt.h"
+#include "gpsp4Qt.h"
 #include "emusettings.h"
 #include "QRemoteControlKeys.h"
 
@@ -44,6 +44,11 @@ public slots:
     void continueGame();
     
 private:
+    void showGame();
+    void captureGameKeys();
+    void releaseGameKeys();
+
+private:
     gpsp4Qt* emuView;
     EmuSettings* settingsView;
     QRemoteControlKeys* remotekeys;
@@ -54,6 +59,7 @@ private:
     qint32 iNoKeyHandle2;
     qint32 iMenuKeyHandle2;
     qint32 iCameraKeyHandle;
+    bool iKeysCaptured;
 #endif
     
     

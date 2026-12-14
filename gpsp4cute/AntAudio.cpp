@@ -19,7 +19,7 @@
 
 #include "AntAudio.h"
 
-#include "cutedebug.h"
+#include "cuteDebug.h"
 
 #ifdef OUTPUT_TO_FILE
 _LIT( KTESTDATA, "c:\\Data\\test_data\\testdata.dat");

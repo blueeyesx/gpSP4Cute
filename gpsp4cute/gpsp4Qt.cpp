@@ -18,6 +18,9 @@
  */
 
 #include "gpsp4Qt.h"
+#ifdef Q_OS_SYMBIAN
+#include <e32keys.h>
+#endif
 #include "gpspadaptation.h"
 
 #include "cuteDebug.h"
@@ -29,6 +32,46 @@
 uint KAntKeyTable[10]={BUTTON_UP,BUTTON_DOWN,BUTTON_LEFT,BUTTON_RIGHT,BUTTON_A,
 		BUTTON_B,BUTTON_L,BUTTON_R,BUTTON_START,BUTTON_SELECT};
 
+// Default physical key bindings (used for every slot that has no custom
+// binding from the "Controls > Key config" dialog).  Written for the Nokia
+// E6 QWERTY keyboard, but any Symbian keyboard that sends these keys works.
+// Slot order = KAntKeyTable: UP, DOWN, LEFT, RIGHT, A, B, L, R, START, SELECT
+static const int KMaxDefaultKeys = 3;
+static const int KDefaultKeys[10][KMaxDefaultKeys] = {
+    { Qt::Key_Up,        0,               0 },
+    { Qt::Key_Down,      0,               0 },
+    { Qt::Key_Left,      0,               0 },
+    { Qt::Key_Right,     0,               0 },
+    { Qt::Key_X,         Qt::Key_Select,  Qt::Key_D },
+    { Qt::Key_Z,         Qt::Key_C,       0 },
+    { Qt::Key_A,         Qt::Key_Q,       0 },
+    { Qt::Key_S,         Qt::Key_W,       0 },
+    { Qt::Key_Return,    Qt::Key_Enter,   Qt::Key_Space },
+    { Qt::Key_Backspace, Qt::Key_V,       0 }
+};
+
+// Same defaults by Symbian scan code, in case Qt maps a key differently.
+static bool defaultScanMatch(int slot, quint32 scan)
+{
+#ifdef Q_OS_SYMBIAN
+    switch (slot)
+        {
+        case 0: return scan == (quint32)EStdKeyUpArrow;
+        case 1: return scan == (quint32)EStdKeyDownArrow;
+        case 2: return scan == (quint32)EStdKeyLeftArrow;
+        case 3: return scan == (quint32)EStdKeyRightArrow;
+        case 4: return scan == (quint32)EStdKeyDevice3;
+        case 8: return scan == (quint32)EStdKeyEnter || scan == (quint32)EStdKeySpace;
+        case 9: return scan == (quint32)EStdKeyBackspace;
+        default: break;
+        }
+#else
+    Q_UNUSED(slot);
+    Q_UNUSED(scan);
+#endif
+    return false;
+}
+
 MEmulatorAdaptation* g_adaption;
 
 //gpsp general includes for the blit
@@ -36,30 +79,24 @@ MEmulatorAdaptation* g_adaption;
 
 extern u16* g_screenptr;
 
-// Nokia E6 QWERTY fallback mapping. Keep native-scancode mapping too,
-// since the existing configurable key mapper uses it.
-static quint32 gpspKeyFromQtKey(int key)
-{
-    switch (key)
-    {
-    case Qt::Key_Up:        return BUTTON_UP;
-    case Qt::Key_Down:      return BUTTON_DOWN;
-    case Qt::Key_Left:      return BUTTON_LEFT;
-    case Qt::Key_Right:     return BUTTON_RIGHT;
-    case Qt::Key_Return:
-    case Qt::Key_Enter:     return BUTTON_A;
-    case Qt::Key_Space:     return BUTTON_B;
-    case Qt::Key_Q:         return BUTTON_L;
-    case Qt::Key_P:         return BUTTON_R;
-    case Qt::Key_Backspace: return BUTTON_START;
-    case Qt::Key_Shift:     return BUTTON_SELECT;
-    default:                return 0;
-    }
-}
-
 gpsp4Qt::gpsp4Qt(QWidget *parent)
-    : QWidget(parent), m_buf(NULL), m_softKeys(0), m_hardKeys(0), m_errorDialog(NULL)
+    : QWidget(parent), m_buf(NULL), m_softKeys(0), m_hardKeys(0), m_errorDialog(NULL), m_inMenu(false)
 {
+    // sane defaults until the real settings arrive from the menu
+    m_settings.iVersion = 0;
+    for (int i = 0; i < 10; i++)
+        m_settings.iScanKeyTable[i] = 0;
+    m_settings.iShowFPS = false;
+    m_settings.iAudioOn = false;
+    m_settings.iVolume = 4;
+    m_settings.iDpadSettings = 0;
+    m_settings.iButtonSettings = 0;
+    m_settings.iButtonOpacity = 4;
+    m_settings.iStretch = TGPSPSettings::EMedium;
+    m_settings.iLastSlot = 0;
+    m_buttonOpacity = m_settings.iButtonOpacity;
+    m_stretch = m_settings.iStretch;
+    m_screenHeight = SCREEN_HEIGHT;
     QWidget::setAttribute(Qt::WA_AcceptTouchEvents);
     QThread::currentThread()->setPriority( QThread::NormalPriority );
     showFullScreen();
@@ -124,6 +161,26 @@ void gpsp4Qt::render()
     __DEBUG_OUT
 }
 
+QRect gpsp4Qt::gameRect() const
+{
+    const int w = width();
+    const int h = height();
+
+    // "FullScreen": stretch over the whole screen
+    if (m_settings.iStretch == TGPSPSettings::EFullScreen)
+        return QRect(0, 0, w, h);
+
+    // "keep aspect ratio": GBA is 3:2, centered with black bars
+    int gw = w;
+    int gh = (w * GBA_SCREEN_HEIGHT) / GBA_SCREEN_WIDTH;
+    if (gh > h)
+        {
+        gh = h;
+        gw = (h * GBA_SCREEN_WIDTH) / GBA_SCREEN_HEIGHT;
+        }
+    return QRect((w - gw) / 2, (h - gh) / 2, gw, gh);
+}
+
 void gpsp4Qt::paintEvent(QPaintEvent *)
 {
     __DEBUG_IN
@@ -132,37 +189,26 @@ void gpsp4Qt::paintEvent(QPaintEvent *)
     QPainter painter;
     painter.begin(this);
 
+    // The touch overlay was drawn for a 640x360 screen. The Nokia E6 is
+    // 640x480 in landscape, so bottom/right items are anchored to the
+    // real screen edges instead of fixed coordinates.
+    const int offX = qMax(0, width() - SCREEN_WIDTH);
+    const int offY = qMax(0, height() - SCREEN_HEIGHT);
 
-    if ( (m_buf == NULL) || (m_stretch != m_settings.iStretch) )
-        m_stretch = m_settings.iStretch;
-    {   QRect fullrect(0,0,width(), height() );
-        painter.fillRect(fullrect, QColor(0x11, 0x11, 0x11 ));
-    }
+    painter.fillRect(QRect(0, 0, width(), height()), QColor(0x11, 0x11, 0x11));
 
     if (m_buf != NULL)
-    {
-        __DEBUG1("Creating QRectF");
-        int newWidth = width();
-        int left = 0;
-        if(m_stretch == TGPSPSettings::EMedium ){
-            // 536 x 360 res
-            left = 52;
-            newWidth = 533;
+        {
+        painter.drawImage(gameRect(), *m_buf);
         }
-        QRect target(left, SCREEN_TOP, newWidth, height() );
-
-        __DEBUG1("Drawing image");
-        painter.drawImage(target, *m_buf);
-        __DEBUG1("Ending QPainter");
-    }
 
     //Draw pad
     painter.drawPixmap(tl_point, m_tlGraphics);
-    painter.drawPixmap( dpad_point, m_dpadGraphics);
-    painter.drawPixmap(tr_point, m_trGraphics);
-    painter.drawPixmap( buttons_point, m_buttonsGraphics);
-    painter.drawPixmap( menu_point, m_menuGraphics);
-    painter.drawPixmap( start_select_point, m_startSelectGraphics);
+    painter.drawPixmap(dpad_point + QPoint(0, offY), m_dpadGraphics);
+    painter.drawPixmap(tr_point + QPoint(offX, 0), m_trGraphics);
+    painter.drawPixmap(buttons_point + QPoint(offX, offY), m_buttonsGraphics);
+    painter.drawPixmap(menu_point, m_menuGraphics);
+    painter.drawPixmap(start_select_point + QPoint(offX, 0), m_startSelectGraphics);
 
     if( m_settings.iShowFPS )
         {
@@ -175,6 +221,24 @@ void gpsp4Qt::paintEvent(QPaintEvent *)
     __DEBUG_OUT
 }
 
+void gpsp4Qt::showEvent(QShowEvent* event)
+{
+    QWidget::showEvent(event);
+    m_inMenu = false;
+    m_hardKeys = 0;
+    m_softKeys = 0;
+    // physical keys only reach the widget that has the focus
+    activateWindow();
+    setFocus(Qt::ActiveWindowFocusReason);
+}
+
+void gpsp4Qt::hideEvent(QHideEvent* event)
+{
+    QWidget::hideEvent(event);
+    m_hardKeys = 0;
+    m_softKeys = 0;
+}
+
 
 bool gpsp4Qt::event(QEvent *event)
 {
@@ -185,18 +249,26 @@ bool gpsp4Qt::event(QEvent *event)
         {
             QList<QTouchEvent::TouchPoint> touchPoints = (static_cast<QTouchEvent*>(event))->touchPoints();
             m_softKeys = 0;
+            const int offX = qMax(0, width() - SCREEN_WIDTH);
+            const int offY = qMax(0, height() - SCREEN_HEIGHT);
             for ( int i = 0; i < touchPoints.length(); i++ )
             {
                 QTouchEvent::TouchPoint tp = touchPoints[i];
                 if ( tp.state() == Qt::TouchPointPressed || tp.state() == Qt::TouchPointMoved || tp.state() == Qt::TouchPointStationary)
                 {
-                    if ( tp.screenPos().x() < DPAD_WIDTH )
+                    const int tx = (int) tp.screenPos().x();
+                    int ty = (int) tp.screenPos().y();
+                    // items in the lower half are anchored to the bottom edge
+                    if ( ty >= height() / 2 )
+                        ty -= offY;
+
+                    if ( tx < DPAD_WIDTH )
                     {
-                        m_softKeys |= m_dpad->getGpspKeys(tp.screenPos().x(), tp.screenPos().y());
+                        m_softKeys |= m_dpad->getGpspKeys(tx, ty);
                     }
-                    else if ( tp.screenPos().x() > BUTTON_LEFT_POS )
+                    else if ( tx > BUTTON_LEFT_POS + offX )
                     {
-                        m_softKeys |= m_rightButtons->getGpspKeys(tp.screenPos().x() - BUTTON_LEFT_POS, tp.screenPos().y());
+                        m_softKeys |= m_rightButtons->getGpspKeys(tx - BUTTON_LEFT_POS - offX, ty);
                     }
                 }
             }
@@ -211,7 +283,11 @@ bool gpsp4Qt::event(QEvent *event)
         }
         case QEvent::FocusOut:
         {
-            showAntSnesMenu();
+            // losing focus (phone call, app switch) opens the menu, but not
+            // when we are hiding ourselves or an error note took the focus
+            if ( isVisible() && !m_inMenu && m_errorDialog == NULL )
+                showAntSnesMenu();
+            break;
         }
         default:
             break;
@@ -224,45 +300,108 @@ void gpsp4Qt::setRemoteControl( QRemoteControlKeys* remote )
     m_remotecontrol = remote;
 }
 
-void gpsp4Qt::keyPressEvent(QKeyEvent *event)
+bool gpsp4Qt::isMenuKey(QKeyEvent* event) const
 {
-    __DEBUG_IN
-    __DEBUG2("Key Pressed: ", event->text());
-
-    quint32 scanCode = event->nativeScanCode();
-    __DEBUG2("key pressed, scancode is ", scanCode);
-
-    for (TInt i = 0; i < 10; ++i)
-    {
-        if (scanCode != 0 && scanCode == m_settings.iScanKeyTable[i])
-            m_hardKeys |= KAntKeyTable[i];
-    }
-
-    // Qt key fallback makes the E6 QWERTY and navigation keys usable
-    // even when the platform reports a zero or firmware-specific scancode.
-    m_hardKeys |= gpspKeyFromQtKey(event->key());
-
-    if (event->key() == Qt::Key_Escape)
-        showAntSnesMenu();
-
-    event->accept();
-    __DEBUG_OUT
+    switch (event->key())
+        {
+        case Qt::Key_Escape:
+        case Qt::Key_Menu:
+        case Qt::Key_Back:
+        case Qt::Key_No:
+        case Qt::Key_Context1:
+        case Qt::Key_Context2:
+            return true;
+        default:
+            break;
+        }
+#ifdef Q_OS_SYMBIAN
+    const quint32 scan = event->nativeScanCode();
+    if ( scan == (quint32)EStdKeyMenu || scan == (quint32)EStdKeyApplication0
+        || scan == (quint32)EStdKeyNo || scan == (quint32)EStdKeyEscape
+        || scan == (quint32)EStdKeyDevice0 || scan == (quint32)EStdKeyDevice1 )
+        return true;
+#endif
+    return false;
 }
 
-void gpsp4Qt::keyReleaseEvent(QKeyEvent *event)
+quint32 gpsp4Qt::hardKeyMask(QKeyEvent* event) const
+{
+    quint32 mask = 0;
+    const quint32 scan = event->nativeScanCode();
+    const int key = event->key();
+
+    for (int i = 0; i < 10; i++)
+        {
+        const quint32 custom = m_settings.iScanKeyTable[i];
+        if ( custom != 0 )
+            {
+            // user bound this slot in Controls > Key config
+            if ( scan == custom )
+                mask |= KAntKeyTable[i];
+            }
+        else
+            {
+            // no custom binding: use the built-in defaults
+            bool match = defaultScanMatch(i, scan);
+            for (int j = 0; !match && j < KMaxDefaultKeys; j++)
+                {
+                if ( KDefaultKeys[i][j] != 0 && KDefaultKeys[i][j] == key )
+                    match = true;
+                }
+            if ( match )
+                mask |= KAntKeyTable[i];
+            }
+        }
+    return mask;
+}
+
+void gpsp4Qt::keyPressEvent( QKeyEvent * event)
 {
     __DEBUG_IN
-    quint32 scanCode = event->nativeScanCode();
-    __DEBUG2("key released, scancode is ", scanCode);
+    __DEBUG2("key pressed, scancode is ", event->nativeScanCode() );
 
-    for (TInt i = 0; i < 10; ++i)
-    {
-        if (scanCode != 0 && scanCode == m_settings.iScanKeyTable[i])
-            m_hardKeys &= ~KAntKeyTable[i];
-    }
+    if ( isMenuKey(event) )
+        {
+        if ( !event->isAutoRepeat() )
+            showAntSnesMenu();
+        event->accept();
+        return;
+        }
 
-    m_hardKeys &= ~gpspKeyFromQtKey(event->key());
-    event->accept();
+    const quint32 mask = hardKeyMask(event);
+    if ( mask != 0 )
+        {
+        m_hardKeys |= mask;
+        event->accept();
+        }
+    else
+        {
+        QWidget::keyPressEvent(event);
+        }
+}
+
+void gpsp4Qt::keyReleaseEvent(QKeyEvent* event)
+{
+    __DEBUG_IN
+    __DEBUG2("key released, scancode is ", event->nativeScanCode() );
+
+    // auto-repeat releases are synthetic, the key is still down
+    if ( event->isAutoRepeat() )
+        {
+        event->accept();
+        return;
+        }
+
+    const quint32 mask = hardKeyMask(event);
+    if ( mask != 0 )
+        {
+        m_hardKeys &= ~mask;
+        event->accept();
+        }
+    else
+        {
+        QWidget::keyReleaseEvent(event);
+        }
     __DEBUG_OUT
 }
 
@@ -270,7 +409,6 @@ void gpsp4Qt::LoadROM(QString rom, TGPSPSettings antSettings )
 {
     __DEBUG_IN
     m_currentROM = rom;
-    setFocus();
     updateSettings( antSettings );
     emit( doLoadROM( rom, antSettings ));
     emit(Start());
@@ -280,6 +418,11 @@ void gpsp4Qt::LoadROM(QString rom, TGPSPSettings antSettings )
 void gpsp4Qt::showAntSnesMenu()
 {
     __DEBUG_IN
+    if ( m_inMenu )
+        return;
+    m_inMenu = true;
+    m_hardKeys = 0;
+    m_softKeys = 0;
     emit( Stop() );
     emit( showmenu() );
     __DEBUG_OUT

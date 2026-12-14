@@ -21,12 +21,14 @@
 #define EMUSETTINGS_H
 
 #include <QtGui/QMainWindow>
+#include <QShowEvent>
+#include <QHideEvent>
 #include "ui_emusettings.h"
 #include "keyconfigdialog.h"
 #include "audiosettings.h"
 #include "gpspSettings.h"
 
-#include "qremotecontrolkeys.h"
+#include "QRemoteControlKeys.h"
 #include "videosettings.h"
 #include "controlsettings.h"
 #include "aboutdialog.h"
@@ -87,6 +89,8 @@ public slots:
     void closeAboutDialog();
     
     void errorNoteDismissed();
+    //physical keys: go one level back (sub page -> main page -> game)
+    void goBack();
 signals:
     void LoadROM( QString rom, TGPSPSettings antSettings );
     void LoadState( int state );
@@ -95,7 +99,17 @@ signals:
     void continueGame();
     void updateSettings( TGPSPSettings );
     
+protected:
+    void showEvent(QShowEvent* event);
+    void hideEvent(QHideEvent* event);
+    //keypad navigation for the whole menu
+    bool eventFilter(QObject* obj, QEvent* event);
+
 private:
+    void applyFocusPolicy(QWidget* root);
+    QWidget* currentViewRoot();
+    QWidget* findNeighbour(QWidget* from, int key);
+    void focusDefault();
     void hidecurrentWidget();
     void setDefaultSettings();
     void savecurrentSettings();

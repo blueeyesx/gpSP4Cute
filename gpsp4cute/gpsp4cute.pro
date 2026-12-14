@@ -85,5 +85,5 @@ gpspFiles.path = !:\\private\\E0D278F3\\game_config.txt
 DEPLOYMENT += gpspFiles;
 
 
-packageheader = "$${LITERAL_HASH}{\"gpsp\"}, (0xE0D278F3), 0, 7, 2 "
+packageheader = "$${LITERAL_HASH}{\"gpsp\"}, (0xE0D278F3), 0, 7, 3 "
 default_deployment.pkg_prerules = packageheader

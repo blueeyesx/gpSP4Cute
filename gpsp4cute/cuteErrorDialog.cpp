@@ -19,7 +19,7 @@
 
 
 #include "cuteErrorDialog.h"
-#include "cutedebug.h"
+#include "cuteDebug.h"
 
 cuteErrorDialog::cuteErrorDialog( QString message, QWidget *parent)
     : QDialog(parent)
@@ -33,6 +33,26 @@ cuteErrorDialog::cuteErrorDialog( QString message, QWidget *parent)
 cuteErrorDialog::~cuteErrorDialog()
 {
 
+}
+
+void cuteErrorDialog::keyPressEvent( QKeyEvent* event )
+{
+    switch( event->key() )
+        {
+        case Qt::Key_Select:
+        case Qt::Key_Return:
+        case Qt::Key_Enter:
+        case Qt::Key_Space:
+        case Qt::Key_Escape:
+        case Qt::Key_Back:
+            if( !event->isAutoRepeat() )
+                buttonClicked();
+            event->accept();
+            break;
+        default:
+            QDialog::keyPressEvent( event );
+            break;
+        }
 }
 
 void cuteErrorDialog::buttonClicked()

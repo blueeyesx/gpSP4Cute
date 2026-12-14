@@ -22,6 +22,7 @@
 #define CUTEERRORDIALOG_H
 
 #include <QtGui/QDialog>
+#include <QKeyEvent>
 #include "ui_cuteErrorDialog.h"
 
 class cuteErrorDialog : public QDialog
@@ -31,6 +32,9 @@ class cuteErrorDialog : public QDialog
 public:
     cuteErrorDialog( QString message, QWidget *parent = 0);
     ~cuteErrorDialog();
+
+protected:
+    void keyPressEvent( QKeyEvent* event );
 
 public slots:
 	void buttonClicked();

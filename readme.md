@@ -31,22 +31,3 @@ Credits
 [gpsp]: http://gpsp-dev.blogspot.com/ "gpSP development bblog"
 [summeli]: https://summeli.com
 [Zodttd]: http://www.zodttd.com/
-
-
-Nokia E6 physical keyboard
---------------------------
-
-The emulator accepts Nokia E6 QWERTY and navigation keys in addition to the
-existing touchscreen controls and configurable native-scancode bindings:
-
-* Arrow keys: D-pad
-* Enter: A
-* Space: B
-* Q / P: L / R
-* Backspace: START
-* Shift: SELECT
-* Escape: open the emulator menu
-
-The Qt key-code fallback is intended for E6 firmware/Qt combinations that do
-not provide stable native scancodes. The existing key configuration remains
-available for other Symbian devices.

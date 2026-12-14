@@ -43,11 +43,10 @@ ViewController::ViewController()
     }
     );
     
-    iMenuKeyHandle = CEikonEnv::Static()->RootWin().CaptureKeyUpAndDowns(EStdKeyMenu, 0, 0); 
-    iMenuKeyHandle2 = CEikonEnv::Static()->RootWin().CaptureKeyUpAndDowns(EStdKeyApplication0, 0, 0); 
-    iNoKeyHandle = CEikonEnv::Static()->RootWin().CaptureKeyUpAndDowns(EStdKeyNo, 0, 0);
-    iNoKeyHandle2 = CEikonEnv::Static()->RootWin().CaptureKey( EKeyNo, 0, 0 );  
-    iCameraKeyHandle = CEikonEnv::Static()->RootWin().CaptureKey( EKeyDevice7, 0, 0 );
+    // Menu / End / camera keys are only captured while a game is running
+    // (see captureGameKeys), so the menu screen can still be left with them.
+    iKeysCaptured = false;
+    iMenuKeyHandle = iMenuKeyHandle2 = iNoKeyHandle = iNoKeyHandle2 = iCameraKeyHandle = 0;
 
 #endif
     
@@ -76,16 +75,50 @@ ViewController::ViewController()
 
 ViewController::~ViewController()
 {
+	releaseGameKeys();
 	delete remotekeys;
 	delete settingsView;
 	delete emuView;
+}
+
+void ViewController::captureGameKeys()
+{
 #if defined(Q_OS_SYMBIAN)
-	CEikonEnv::Static()->RootWin().CancelCaptureKeyUpAndDowns(iMenuKeyHandle);
-	CEikonEnv::Static()->RootWin().CancelCaptureKeyUpAndDowns(iMenuKeyHandle2);
-	CEikonEnv::Static()->RootWin().CancelCaptureKeyUpAndDowns(iNoKeyHandle);
-	CEikonEnv::Static()->RootWin().CancelCaptureKey(iCameraKeyHandle);
-	CEikonEnv::Static()->RootWin().CancelCaptureKey(iNoKeyHandle2);
+    if( iKeysCaptured )
+        return;
+    RWindowGroup& root = CEikonEnv::Static()->RootWin();
+    iMenuKeyHandle = root.CaptureKeyUpAndDowns(EStdKeyMenu, 0, 0);
+    iMenuKeyHandle2 = root.CaptureKeyUpAndDowns(EStdKeyApplication0, 0, 0);
+    iNoKeyHandle = root.CaptureKeyUpAndDowns(EStdKeyNo, 0, 0);
+    iNoKeyHandle2 = root.CaptureKey( EKeyNo, 0, 0 );
+    iCameraKeyHandle = root.CaptureKey( EKeyDevice7, 0, 0 );
+    iKeysCaptured = true;
 #endif
+}
+
+void ViewController::releaseGameKeys()
+{
+#if defined(Q_OS_SYMBIAN)
+    if( !iKeysCaptured )
+        return;
+    RWindowGroup& root = CEikonEnv::Static()->RootWin();
+    root.CancelCaptureKeyUpAndDowns(iMenuKeyHandle);
+    root.CancelCaptureKeyUpAndDowns(iMenuKeyHandle2);
+    root.CancelCaptureKeyUpAndDowns(iNoKeyHandle);
+    root.CancelCaptureKey(iCameraKeyHandle);
+    root.CancelCaptureKey(iNoKeyHandle2);
+    iKeysCaptured = false;
+#endif
+}
+
+// hide the menu and give the game view the keyboard focus
+void ViewController::showGame()
+{
+    settingsView->hide();
+    captureGameKeys();
+    emuView->show();
+    emuView->activateWindow();
+    emuView->setFocus( Qt::ActiveWindowFocusReason );
 }
 
 
@@ -93,8 +126,7 @@ void ViewController::loadROM( QString rom, TGPSPSettings antSettings )
     {
     __DEBUG_IN
 
-    settingsView->hide();
-    emuView->show();
+    showGame();
     
     emuView->LoadROM( rom, antSettings );
     
@@ -104,14 +136,15 @@ void ViewController::loadROM( QString rom, TGPSPSettings antSettings )
 void ViewController::showSettings()
 	{
 	emuView->hide();
+	releaseGameKeys();
 	settingsView->show();
+	settingsView->activateWindow();
 	}
 
 void ViewController::LoadState( int state )
 	{
 	__DEBUG_IN
-	settingsView->hide();
-	emuView->show();
+	showGame();
 	
 	emuView->LoadState( state );
 	__DEBUG_OUT
@@ -120,8 +153,7 @@ void ViewController::LoadState( int state )
 void ViewController::SaveState( int state )
 	{
 	__DEBUG_IN
-	settingsView->hide();
-	emuView->show();
+	showGame();
 	
 	emuView->SaveState( state );
 	__DEBUG_OUT
@@ -130,8 +162,7 @@ void ViewController::SaveState( int state )
 void ViewController::reset()
 	{
 	__DEBUG_IN
-	settingsView->hide();
-	emuView->show();
+	showGame();
 	
 	emuView->reset();
 	__DEBUG_OUT
@@ -140,8 +171,7 @@ void ViewController::reset()
 void ViewController::continueGame()
 	{
 	__DEBUG_IN
-	settingsView->hide();
-	emuView->show();
+	showGame();
 	
 	emuView->continueGame();
 	__DEBUG_OUT
