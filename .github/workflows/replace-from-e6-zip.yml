@@ -45,6 +45,10 @@ jobs:
           # Copy the ZIP contents, including hidden files.
           cp -a "$SOURCE_DIR"/. .
 
+          # Remove the ZIP-provided build workflow because GITHUB_TOKEN
+          # cannot create or update workflow files without Workflows permission.
+          rm -f .github/workflows/build-sis.yml
+
           # Keep this workflow available for future maintenance.
           mkdir -p .github/workflows
           cp /tmp/replace-from-e6-zip.yml "$WORKFLOW_PATH"
