@@ -36,6 +36,7 @@
       <item row="2" column="0"><widget class="QLabel" name="buttonOpacityTitle"><property name="text"><string>Button Opacity</string></property></widget></item>
       <item row="2" column="1" colspan="3">
        <widget class="QSlider" name="buttonOpacity">
+        <property name="styleSheet"><string notr="true">QSlider#buttonOpacity { margin-left: 12px; }</string></property>
         <property name="minimum"><number>0</number></property>
         <property name="maximum"><number>4</number></property>
         <property name="pageStep"><number>1</number></property>
