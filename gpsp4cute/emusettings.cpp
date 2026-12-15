@@ -106,6 +106,7 @@ EmuSettings::EmuSettings(QWidget *parent)
         connect( keysettings, SIGNAL(buttonSettings(int)), this, SLOT( ButtonSettings(int) ));
         connect( keysettings, SIGNAL(touchScale(int)), this, SLOT( TouchScale(int) ));
         connect( keysettings, SIGNAL(startTouchLayoutEdit()), this, SLOT(startTouchLayoutEdit()));
+        connect( keysettings, SIGNAL(resetTouchLayoutRequested()), this, SIGNAL(resetTouchLayoutRequested()));
 
 	romloaded = false;
 	settingsChanged = false;
