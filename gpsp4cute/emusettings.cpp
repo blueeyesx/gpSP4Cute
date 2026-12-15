@@ -271,7 +271,7 @@ void EmuSettings::framebufferScale( int scale )
 void EmuSettings::imageFilter( int filter )
 {
     settingsChanged = true;
-    gpspsettings.iImageFilter = qBound(0, filter, 2);
+    gpspsettings.iImageFilter = qBound(0, filter, 4);
 }
 
 void EmuSettings::buttonOpacity( int opacity )
