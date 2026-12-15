@@ -2,28 +2,41 @@
 <ui version="4.0">
  <class>videosettingsClass</class>
  <widget class="QWidget" name="videosettingsClass">
-  <property name="geometry"><rect><x>0</x><y>0</y><width>640</width><height>150</height></rect></property>
-  <property name="windowTitle"><string>videosettings</string></property>
+  <property name="geometry"><rect><x>0</x><y>0</y><width>640</width><height>190</height></rect></property>
+  <property name="windowTitle"><string>Video Settings</string></property>
   <layout class="QVBoxLayout" name="verticalLayout">
+   <property name="spacing"><number>4</number></property>
+   <property name="margin"><number>4</number></property>
    <item>
-    <layout class="QHBoxLayout" name="horizontalLayout_3">
+    <layout class="QHBoxLayout" name="framebufferLayout">
+     <item><widget class="QLabel" name="framebufferLabel"><property name="minimumSize"><size><width>205</width><height>42</height></size></property><property name="text"><string>Framebuffer Scale</string></property></widget></item>
      <item>
-      <widget class="QComboBox" name="strechSettings">
-       <property name="minimumSize"><size><width>270</width><height>50</height></size></property>
-       <item><property name="text"><string>keep aspect ratio</string></property></item>
-       <item><property name="text"><string>FullScreen</string></property></item>
-      </widget>
-     </item>
-     <item>
-      <widget class="QGroupBox" name="groupBox_2">
-       <property name="minimumSize"><size><width>150</width><height>50</height></size></property>
-       <property name="title"><string>FPS</string></property>
-       <layout class="QVBoxLayout" name="fpsLayout">
-        <item><widget class="QCheckBox" name="showFPSbox"><property name="text"><string>Show FPS</string></property><property name="checked"><bool>false</bool></property></widget></item>
-       </layout>
+      <widget class="QComboBox" name="framebufferScale">
+       <property name="minimumSize"><size><width>350</width><height>42</height></size></property>
+       <item><property name="text"><string>1x</string></property></item>
+       <item><property name="text"><string>1.5x</string></property></item>
+       <item><property name="text"><string>2x</string></property></item>
+       <item><property name="text"><string>2.6x</string></property></item>
+       <item><property name="text"><string>3x</string></property></item>
       </widget>
      </item>
     </layout>
+   </item>
+   <item>
+    <layout class="QHBoxLayout" name="ratioLayout">
+     <item><widget class="QLabel" name="ratioLabel"><property name="minimumSize"><size><width>205</width><height>42</height></size></property><property name="text"><string>Screen Ratio</string></property></widget></item>
+     <item>
+      <widget class="QComboBox" name="strechSettings">
+       <property name="minimumSize"><size><width>350</width><height>42</height></size></property>
+       <item><property name="text"><string>3:2</string></property></item>
+       <item><property name="text"><string>4:3</string></property></item>
+       <item><property name="text"><string>Stretch to Fill</string></property></item>
+      </widget>
+     </item>
+    </layout>
+   </item>
+   <item>
+    <widget class="QCheckBox" name="showFPSbox"><property name="text"><string>Show FPS</string></property><property name="checked"><bool>false</bool></property></widget>
    </item>
   </layout>
   <zorder/>
