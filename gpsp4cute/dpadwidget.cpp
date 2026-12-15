@@ -33,7 +33,7 @@ const int DPAD_CENTER_BOTTOM = KCenter_y + 10;
 
 const int DPAD_TOP = 200 - 30;
 
-const int L_TOP = SIDE_BUTTON_Y + SMALLBUTTON_HEIGHT;
+const int L_TOP = MENU_HEIGHT + SMALLBUTTON_HEIGHT;
 
 #include "input.h"
 
@@ -52,12 +52,12 @@ DPadWidget::~DPadWidget()
 quint32 DPadWidget::getGpspKeys( int x, int y )
 {
     quint32 key = 0;
-    if(  y >= TOP_BUTTON_Y && y <= TOP_BUTTON_Y + MENU_HEIGHT )
+    if(  y <= MENU_HEIGHT )
         {
         //Menu was pressed
         emit( showMenu() );
         }
-    else if(  y > SIDE_BUTTON_Y && y <= L_TOP )
+    else if(  y > MENU_HEIGHT && y <= L_TOP )
         {
         //L was pressed
         key = BUTTON_L;
