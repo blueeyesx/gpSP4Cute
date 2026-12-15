@@ -81,6 +81,7 @@
      <string>enable hidden A+B buttons</string>
     </property>
    </item>
+  </widget>
    <widget class="QLabel" name="touchScaleLabel">
     <property name="geometry"><rect><x>10</x><y>78</y><width>150</width><height>28</height></rect></property>
     <property name="text"><string>Touch layout size</string></property>
