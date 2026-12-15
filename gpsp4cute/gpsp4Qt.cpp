@@ -131,7 +131,7 @@ MEmulatorAdaptation* g_adaption;
 extern u16* g_screenptr;
 
 gpsp4Qt::gpsp4Qt(QWidget *parent)
-    : QWidget(parent), m_buf(NULL), m_softKeys(0), m_hardKeys(0), m_errorDialog(NULL), m_inMenu(false), m_layoutEditMode(false), m_dragTouchIndex(-1)
+    : QWidget(parent), m_buf(NULL), m_softKeys(0), m_hardKeys(0), m_errorDialog(NULL), m_inMenu(false), m_layoutEditMode(false), m_dragTouchIndex(-1), m_xbrzFrameSkipCounter(0)
 {
     // sane defaults until the real settings arrive from the menu
     m_settings.iVersion = 0;
@@ -240,38 +240,49 @@ void gpsp4Qt::render()
     __DEBUG1("creating buffer")
     m_buf = new QImage( (uchar*)g_screenptr, GBA_SCREEN_WIDTH, GBA_SCREEN_HEIGHT, GBA_BYTES_PER_LINE, QImage::Format_RGB16);
 
-    // Keep image filtering independent from the display-size setting.
-    // Build the enlarged source image once per emulated frame, not on every
-    // paint event, to avoid repeatedly spending CPU time on the Nokia E6.
-    if (m_settings.iImageFilter == 1)
-        m_filteredBuf = m_buf->scaled(GBA_SCREEN_WIDTH * 2,
-                                      GBA_SCREEN_HEIGHT * 2,
-                                      Qt::IgnoreAspectRatio,
-                                      Qt::FastTransformation);
-    else if (m_settings.iImageFilter == 2)
-        m_filteredBuf = m_buf->scaled(GBA_SCREEN_WIDTH * 2,
-                                      GBA_SCREEN_HEIGHT * 2,
-                                      Qt::IgnoreAspectRatio,
-                                      Qt::SmoothTransformation);
-    else if (m_settings.iImageFilter == 3)
-        m_filteredBuf = m_buf->scaled(GBA_SCREEN_WIDTH * 4,
-                                      GBA_SCREEN_HEIGHT * 4,
-                                      Qt::IgnoreAspectRatio,
-                                      Qt::SmoothTransformation);
-    else if (m_settings.iImageFilter == 4)
-        m_filteredBuf = scale2xPixelArt(*m_buf);
-    else if (m_settings.iImageFilter == 5)
-        m_filteredBuf = scale3xPixelArt(*m_buf);
-    else if (m_settings.iImageFilter == 6)
-        m_filteredBuf = hq2xOriginal(*m_buf);
-    else if (m_settings.iImageFilter == 7)
-        m_filteredBuf = xbrzPixelArt(*m_buf, 3);
-    else if (m_settings.iImageFilter == 8)
-        m_filteredBuf = xbrzPixelArt(*m_buf, 2);
-    else if (m_settings.iImageFilter == 9)
-        m_filteredBuf = super2xSaI(*m_buf);
-    else
-        m_filteredBuf = QImage();
+    // xBRZ is expensive on the Nokia E6. Keep the exact same xBRZ
+    // algorithm and output, but refresh its image on alternate emulated
+    // frames. The emulator continues running every frame and the last
+    // completed xBRZ image remains visible between refreshes.
+    const bool isXbrzFilter = (m_settings.iImageFilter == 7 ||
+                               m_settings.iImageFilter == 8);
+    const bool skipXbrzFrame = isXbrzFilter &&
+                               ((m_xbrzFrameSkipCounter++ & 1) != 0);
+    if (!isXbrzFilter)
+        m_xbrzFrameSkipCounter = 0;
+
+    if (!skipXbrzFrame)
+    {
+        if (m_settings.iImageFilter == 1)
+            m_filteredBuf = m_buf->scaled(GBA_SCREEN_WIDTH * 2,
+                                          GBA_SCREEN_HEIGHT * 2,
+                                          Qt::IgnoreAspectRatio,
+                                          Qt::FastTransformation);
+        else if (m_settings.iImageFilter == 2)
+            m_filteredBuf = m_buf->scaled(GBA_SCREEN_WIDTH * 2,
+                                          GBA_SCREEN_HEIGHT * 2,
+                                          Qt::IgnoreAspectRatio,
+                                          Qt::SmoothTransformation);
+        else if (m_settings.iImageFilter == 3)
+            m_filteredBuf = m_buf->scaled(GBA_SCREEN_WIDTH * 4,
+                                          GBA_SCREEN_HEIGHT * 4,
+                                          Qt::IgnoreAspectRatio,
+                                          Qt::SmoothTransformation);
+        else if (m_settings.iImageFilter == 4)
+            m_filteredBuf = scale2xPixelArt(*m_buf);
+        else if (m_settings.iImageFilter == 5)
+            m_filteredBuf = scale3xPixelArt(*m_buf);
+        else if (m_settings.iImageFilter == 6)
+            m_filteredBuf = hq2xOriginal(*m_buf);
+        else if (m_settings.iImageFilter == 7)
+            m_filteredBuf = xbrzPixelArt(*m_buf, 3);
+        else if (m_settings.iImageFilter == 8)
+            m_filteredBuf = xbrzPixelArt(*m_buf, 2);
+        else if (m_settings.iImageFilter == 9)
+            m_filteredBuf = super2xSaI(*m_buf);
+        else
+            m_filteredBuf = QImage();
+    }
 
     if ( m_buttonOpacity != m_settings.iButtonOpacity )
     {
