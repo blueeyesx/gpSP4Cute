@@ -133,6 +133,7 @@ private:
     //drawing
     QImage* m_buf;
     QImage m_filteredBuf;
+    QImage m_xbrzSourceBuf;
     // Recompute the expensive xBRZ image on alternate emulated frames.
     int m_xbrzFrameSkipCounter;
     QPixmap m_dpadGraphics;
