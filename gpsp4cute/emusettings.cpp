@@ -57,7 +57,7 @@ EmuSettings::EmuSettings(QWidget *parent)
 	audiosettings->hide();
 	
         antvideosettings =new videosettings( gpspsettings.iShowFPS,
-                                            gpspsettings.iButtonOpacity, gpspsettings.iStretch, this );
+                                            gpspsettings.iStretch, this );
 	antvideosettings->setGeometry(QRect(0, 0, 640, 150));
 	antvideosettings->hide();
 	
@@ -95,7 +95,6 @@ EmuSettings::EmuSettings(QWidget *parent)
 	//connect video settings
 	connect( antvideosettings, SIGNAL(showFPS(bool)), this, SLOT( showFPS(bool) ));
         connect( antvideosettings, SIGNAL(stretch(int)), this, SLOT( stretch(int) ));
-        connect( antvideosettings, SIGNAL(buttonOpacity(int)), this, SLOT( buttonOpacity(int) ));
 
 	//connect filewidget
 	connect( fileview, SIGNAL(loadROM()), this, SLOT( loadROM()));
@@ -106,7 +105,7 @@ EmuSettings::EmuSettings(QWidget *parent)
         connect( keysettings, SIGNAL(dpadSettings(int)), this, SLOT( DPadSettings(int) ));
         connect( keysettings, SIGNAL(buttonSettings(int)), this, SLOT( ButtonSettings(int) ));
         connect( keysettings, SIGNAL(touchScale(int)), this, SLOT( TouchScale(int) ));
-        connect( keysettings, SIGNAL(overlayTransparency(int)), this, SLOT(buttonOpacity(int)));
+        connect( keysettings, SIGNAL(buttonOpacity(int)), this, SLOT(buttonOpacity(int)));
         connect( keysettings, SIGNAL(startTouchLayoutEdit()), this, SLOT(startTouchLayoutEdit()));
         connect( keysettings, SIGNAL(resetTouchLayoutRequested()), this, SIGNAL(resetTouchLayoutRequested()));
 
