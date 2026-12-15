@@ -42,24 +42,7 @@
      </layout>
     </widget>
    </item>
-   <item>
-    <widget class="QGroupBox" name="physicalGroup">
-     <property name="title"><string></string></property>
-     <layout class="QGridLayout" name="physicalLayout">
-      <property name="horizontalSpacing"><number>8</number></property>
-      <property name="verticalSpacing"><number>4</number></property>
-      <item row="0" column="0"><widget class="QLabel" name="overlayTransparencyLabel"><property name="text"><string>Overlay Transparency</string></property></widget></item>
-      <item row="0" column="1" colspan="2">
-       <widget class="QSlider" name="overlayTransparency">
-        <property name="minimum"><number>0</number></property>
-        <property name="maximum"><number>4</number></property>
-        <property name="value"><number>4</number></property>
-        <property name="orientation"><enum>Qt::Horizontal</enum></property>
-        <property name="minimumSize"><size><width>120</width><height>0</height></size></property>
-       </widget>
-      </item>
-      <item row="0" column="3"><widget class="QLabel" name="overlayTransparencyHint"><property name="text"><string>0–4</string></property></widget></item>
-     </layout>
+   </layout>
     </widget>
    </item>
   </layout>
