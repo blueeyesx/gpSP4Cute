@@ -119,6 +119,11 @@ jobs:
           $global:LASTEXITCODE = 0
           qmake -spec symbian-abld gpsp4cute.pro
           if ($LASTEXITCODE -ne 0) { throw "qmake failed" }
+          # report import libraries the linker will need but the SDK does not have
+          foreach ($l in "ws32","cone","mediaclientaudiostream","eikcore","avkon","remconcoreapi","remconinterfacebase","ecom","hal","mmfcontrollerframework","QtCore","QtGui") {
+            $dso = Join-Path $env:SYMBIAN_SDK_PATH "epoc32/release/armv5/lib/$l.dso"
+            if (-not (Test-Path $dso)) { Write-Host "MISSING import library: $l.dso" }
+          }
           make release-gcce
           if ($LASTEXITCODE -ne 0) { throw "make release-gcce failed" }
           # abld does not always return an error code, so check the result itself
