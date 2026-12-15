@@ -484,6 +484,19 @@ void gpsp4Qt::keyPressEvent( QKeyEvent * event)
     __DEBUG_IN
     __DEBUG2("key pressed, scancode is ", event->nativeScanCode() );
 
+    bool volumeUp = (event->key() == Qt::Key_VolumeUp);
+    bool volumeDown = (event->key() == Qt::Key_VolumeDown);
+#ifdef Q_OS_SYMBIAN
+    volumeUp = volumeUp || (event->nativeScanCode() == (quint32)EStdKeyIncVolume);
+    volumeDown = volumeDown || (event->nativeScanCode() == (quint32)EStdKeyDecVolume);
+#endif
+    if (volumeUp || volumeDown)
+        {
+        m_audio->adjustVolume(volumeUp ? 1 : -1);
+        event->accept();
+        return;
+        }
+
     if ( isMenuKey(event) )
         {
         if ( !event->isAutoRepeat() ) {
@@ -513,6 +526,18 @@ void gpsp4Qt::keyReleaseEvent(QKeyEvent* event)
 
     // auto-repeat releases are synthetic, the key is still down
     if ( event->isAutoRepeat() )
+        {
+        event->accept();
+        return;
+        }
+
+    bool volumeKey = (event->key() == Qt::Key_VolumeUp || event->key() == Qt::Key_VolumeDown);
+#ifdef Q_OS_SYMBIAN
+    volumeKey = volumeKey
+        || event->nativeScanCode() == (quint32)EStdKeyIncVolume
+        || event->nativeScanCode() == (quint32)EStdKeyDecVolume;
+#endif
+    if (volumeKey)
         {
         event->accept();
         return;
