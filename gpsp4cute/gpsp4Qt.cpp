@@ -231,14 +231,19 @@ void gpsp4Qt::render()
     __DEBUG_IN
     __DEBUG2("Rendering.. QThread::currentThreadId():", QThread::currentThreadId());
 
-    if (m_buf != NULL)
-    {
-        delete m_buf;
-        m_buf = NULL;
-    }
-
     __DEBUG1("creating buffer")
-    m_buf = new QImage( (uchar*)g_screenptr, GBA_SCREEN_WIDTH, GBA_SCREEN_HEIGHT, GBA_BYTES_PER_LINE, QImage::Format_RGB16);
+    // Keep the QImage wrapper allocated across frames. Only refresh its
+    // view of the emulator framebuffer instead of deleting and recreating
+    // the wrapper on every render call.
+    const QImage currentFrame((uchar*)g_screenptr,
+                              GBA_SCREEN_WIDTH,
+                              GBA_SCREEN_HEIGHT,
+                              GBA_BYTES_PER_LINE,
+                              QImage::Format_RGB16);
+    if (m_buf == NULL)
+        m_buf = new QImage(currentFrame);
+    else
+        *m_buf = currentFrame;
 
     // xBRZ is expensive on the Nokia E6. Keep the exact same xBRZ
     // algorithm and output, but refresh its image on alternate emulated
