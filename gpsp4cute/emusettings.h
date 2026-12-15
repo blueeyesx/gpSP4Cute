@@ -64,6 +64,7 @@ public slots:
     void DPadSettings( int settings );
     void ButtonSettings( int settings );
     void TouchScale( int scale );
+    void startTouchLayoutEdit();
     void showFPS( bool showFPS );
     void stretch( int stretch );
     void buttonOpacity( int opacity );
@@ -99,6 +100,7 @@ signals:
     void resetGame();
     void continueGame();
     void updateSettings( TGPSPSettings );
+    void editTouchLayoutRequested();
     
 protected:
     void showEvent(QShowEvent* event);
