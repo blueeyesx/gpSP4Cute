@@ -305,8 +305,10 @@ bool gpsp4Qt::event(QEvent *event)
                         QPoint delta(tx-m_lastDragPoint.x(),ty-m_lastDragPoint.y());
                         m_touchPositions[m_dragTouchIndex]+=delta;
                         m_lastDragPoint=QPoint(tx,ty);
-                        m_touchPositions[m_dragTouchIndex].setX(qBound(0,m_touchPositions[m_dragTouchIndex].x(),width()-80));
-                        m_touchPositions[m_dragTouchIndex].setY(qBound(0,m_touchPositions[m_dragTouchIndex].y(),height()-40));
+                        const int itemW = (m_dragTouchIndex < 2) ? 169 : 80;
+                        const int itemH = (m_dragTouchIndex < 2) ? 169 : 40;
+                        m_touchPositions[m_dragTouchIndex].setX(qBound(0,m_touchPositions[m_dragTouchIndex].x(),SCREEN_WIDTH-itemW));
+                        m_touchPositions[m_dragTouchIndex].setY(qBound(0,m_touchPositions[m_dragTouchIndex].y(),SCREEN_HEIGHT-itemH));
                         repaint();
                     }
                     continue;
