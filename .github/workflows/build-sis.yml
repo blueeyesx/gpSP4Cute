@@ -69,8 +69,15 @@ jobs:
         run: |
           $ErrorActionPreference = "Stop"
           $env:ACTIVE_PERL = (Get-Command perl.exe -ErrorAction SilentlyContinue).Source
-          make release SYMBIAN_SDK_PATH="$env:SYMBIAN_SDK_PATH" CC_INSTALL_PATH="$env:CC_INSTALL_PATH" ACTIVE_PERL="$env:ACTIVE_PERL"
-          if ($LASTEXITCODE -ne 0) { throw "gpsp lib build failed ($LASTEXITCODE)" }
+          # GCCE 4.6.3 sometimes crashes with a random internal compiler error (segfault).
+          # make resumes where it stopped, so simply retry a few times.
+          $ok = $false
+          foreach ($try in 1..4) {
+            Write-Host "=== gpsp library build, attempt $try"
+            make release SYMBIAN_SDK_PATH="$env:SYMBIAN_SDK_PATH" CC_INSTALL_PATH="$env:CC_INSTALL_PATH" ACTIVE_PERL="$env:ACTIVE_PERL"
+            if ($LASTEXITCODE -eq 0) { $ok = $true; break }
+          }
+          if (-not $ok) { throw "gpsp lib build failed ($LASTEXITCODE)" }
           if (-not (Test-Path "$env:SYMBIAN_SDK_PATH\epoc32\release\armv5\urel\gpsp4symbian.lib")) { throw "gpsp4symbian.lib was not produced" }
 
       - name: Build Qt UI (qmake + GCCE)
