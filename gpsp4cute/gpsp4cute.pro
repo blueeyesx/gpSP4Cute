@@ -50,7 +50,6 @@ FORMS += cuteErrorDialog.ui \
 RESOURCES += gpspresources.qrc
 
 symbian:LIBS += -lgpsp4symbian.lib \
-    -lscdv \
     -lws32 \
     -lcone \
     -lmediaclientaudiostream \
@@ -60,8 +59,6 @@ symbian:LIBS += -lgpsp4symbian.lib \
     -lremconinterfacebase \
     -lecom \
     -lhal \
-    -llibEGL  \
-    -llibGLESv2 \
     -lmmfcontrollerframework #TODO: remove when audio can be removed..
 
  symbian:TARGET.UID3 \
