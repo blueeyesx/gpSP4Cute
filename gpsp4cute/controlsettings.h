@@ -16,7 +16,7 @@ public slots:
     void setDPadSettings(int settings);
     void setButtonSettings(int settings);
     void setTouchScale(int scale);
-    void setOverlayTransparency(int opacity);
+    void setButtonOpacity(int opacity);
     void editTouchLayout();
     void resetTouchLayout();
 signals:
@@ -24,7 +24,7 @@ signals:
     void dpadSettings(int settings);
     void buttonSettings(int settings);
     void touchScale(int scale);
-    void overlayTransparency(int opacity);
+    void buttonOpacity(int opacity);
     void startTouchLayoutEdit();
     void resetTouchLayoutRequested();
 private:
