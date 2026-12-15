@@ -37,11 +37,13 @@ public slots:
      void setDPadSettings( int settings );
      void setButtonSettings( int settings );
      void setTouchScale( int scale );
+     void editTouchLayout();
 signals:
      void runkeyconfig();
      void dpadSettings(int settings);
      void buttonSettings( int settings );
      void touchScale( int scale );
+     void startTouchLayoutEdit();
 
 private:
     Ui::controlsettingsClass ui;
