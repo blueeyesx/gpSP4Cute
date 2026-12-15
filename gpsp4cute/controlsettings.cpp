@@ -25,12 +25,11 @@ controlsettings::controlsettings( int dpadSettings, int hiddenABButtons, int tou
 {
     ui.setupUi(this);
     ui.dpadSettings->setCurrentIndex( dpadSettings );
-    ui.buttonSettings->setCurrentIndex( hiddenABButtons );
+    Q_UNUSED(hiddenABButtons);
     ui.touchScale->setValue( touchScale );
 
     connect(ui.keyconfigButton, SIGNAL(clicked()), this, SLOT(keyConfig()));
     connect(ui.dpadSettings, SIGNAL(currentIndexChanged(int)), this, SLOT(setDPadSettings(int)));
-    connect(ui.buttonSettings, SIGNAL(currentIndexChanged(int)), this, SLOT(setButtonSettings(int)));
     connect(ui.touchScale, SIGNAL(valueChanged(int)), this, SLOT(setTouchScale(int)));
     connect(ui.editTouchLayoutButton, SIGNAL(clicked()), this, SLOT(editTouchLayout()));
 }
