@@ -11,3 +11,6 @@ Third-party image scaler sources bundled in this directory
 
 Original source copyright and license notices are preserved in imported files.
 The main project is GPL version 2 or (at your option) any later version.
+
+The Super 2xSaI wrapper adds replicated edge padding before filtering to keep
+its neighborhood sampling inside the allocated source image.
