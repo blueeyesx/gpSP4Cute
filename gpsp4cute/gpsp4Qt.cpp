@@ -657,6 +657,9 @@ void gpsp4Qt::updateSettings( TGPSPSettings antSettings )
     m_dpad->setDpadMode( antSettings.iDpadSettings );
     m_rightButtons->setButtonSettings( antSettings.iButtonSettings );
     m_adaptation->updateSettings( antSettings );
+    // Rebuild the touchscreen sprites with the new overlay opacity.
+    LoadButtons();
+    repaint();
     __DEBUG_OUT
 }
 
