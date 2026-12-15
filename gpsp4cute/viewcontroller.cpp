@@ -70,6 +70,7 @@ ViewController::ViewController()
     
     connect(settingsView, SIGNAL(updateSettings(TGPSPSettings)), emuView, SLOT(updateSettings(TGPSPSettings)));
     connect(settingsView, SIGNAL(editTouchLayoutRequested()), this, SLOT(startTouchLayoutEdit()));
+    connect(settingsView, SIGNAL(resetTouchLayoutRequested()), emuView, SLOT(resetTouchLayout()));
     
     connect(emuView, SIGNAL(showmenu()), this, SLOT(showSettings()));
 }
