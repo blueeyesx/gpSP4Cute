@@ -28,7 +28,6 @@
 #include <QRect>
 #include <QList>
 #include <QThread>
-#include <QtOpenGL/QGLWidget>
 #include <QImage>
 
 #include "dpadwidget.h" 

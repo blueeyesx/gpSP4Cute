@@ -2,8 +2,7 @@ TEMPLATE = app
 TARGET = gpsp
 
 QT += core \
-    gui \
-    opengl
+    gui
 
 HEADERS += filewidget.h \
     dpadwidget.h \
