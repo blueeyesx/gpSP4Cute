@@ -37,10 +37,12 @@ const int SMALLBUTTON_WIDTH = 80;
 const int SMALLBUTTON_HEIGHT = 40;
 const int MENU_HEIGHT = 32;
 
-const QPoint tl_point(0, SMALLBUTTON_HEIGHT );
-const QPoint tr_point(SCREEN_WIDTH - SMALLBUTTON_WIDTH, SMALLBUTTON_HEIGHT );
+const int TOP_BUTTON_Y = SCREEN_HEIGHT / 2 - SMALLBUTTON_HEIGHT;
+const int SIDE_BUTTON_Y = TOP_BUTTON_Y + MENU_HEIGHT;
+const QPoint tl_point(0, SIDE_BUTTON_Y );
+const QPoint tr_point(SCREEN_WIDTH - SMALLBUTTON_WIDTH, SIDE_BUTTON_Y );
 const QPoint dpad_point(0,SCREEN_HEIGHT - DPAD_WIDTH);
 const QPoint buttons_point( BUTTON_LEFT_POS,SCREEN_HEIGHT - BUTTON_WIDTH);
-const QPoint menu_point( 0, 0 );
-const QPoint start_select_point( SCREEN_WIDTH - SMALLBUTTON_WIDTH, 0 );
+const QPoint menu_point( 0, TOP_BUTTON_Y );
+const QPoint start_select_point( SCREEN_WIDTH - SMALLBUTTON_WIDTH, TOP_BUTTON_Y );
 const QPoint showFPS_point(128,20);
