@@ -130,7 +130,8 @@ gpsp4Qt::gpsp4Qt(QWidget *parent)
             if (xy.size() == 2) m_touchPositions[i] = QPoint(xy[0].toInt(), xy[1].toInt());
         }
     }
-    m_settings.iStretch = TGPSPSettings::EMedium;
+    m_settings.iStretch = 0;
+    m_settings.iFramebufferScale = 2;
     m_settings.iLastSlot = 0;
     m_buttonOpacity = m_settings.iButtonOpacity;
     m_stretch = m_settings.iStretch;
@@ -204,18 +205,25 @@ QRect gpsp4Qt::gameRect() const
     const int w = width();
     const int h = height();
 
-    // "FullScreen": stretch over the whole screen
-    if (m_settings.iStretch == TGPSPSettings::EFullScreen)
+    // Stretch to Fill uses the complete display area without cropping.
+    if (m_settings.iStretch == 2)
         return QRect(0, 0, w, h);
 
-    // "keep aspect ratio": GBA is 3:2, centered with black bars
-    int gw = w;
-    int gh = (w * GBA_SCREEN_HEIGHT) / GBA_SCREEN_WIDTH;
-    if (gh > h)
-        {
-        gh = h;
-        gw = (h * GBA_SCREEN_WIDTH) / GBA_SCREEN_HEIGHT;
-        }
+    // Framebuffer scale selects the requested output size. If that size is
+    // larger than the Nokia E6 display, fit it down proportionally so no
+    // part of the game image is clipped or zoom-cropped.
+    static const double scales[5] = { 1.0, 1.5, 2.0, 2.6, 3.0 };
+    int scaleIndex = qBound(0, m_settings.iFramebufferScale, 4);
+    double scale = scales[scaleIndex];
+    double aspect = (m_settings.iStretch == 1) ? (4.0 / 3.0) : (3.0 / 2.0);
+    double targetW = GBA_SCREEN_HEIGHT * scale * aspect;
+    double targetH = GBA_SCREEN_HEIGHT * scale;
+
+    double fit = 1.0;
+    if (targetW > w) fit = qMin(fit, (double)w / targetW);
+    if (targetH > h) fit = qMin(fit, (double)h / targetH);
+    int gw = qMax(1, (int)(targetW * fit + 0.5));
+    int gh = qMax(1, (int)(targetH * fit + 0.5));
     return QRect((w - gw) / 2, (h - gh) / 2, gw, gh);
 }
 
