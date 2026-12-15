@@ -33,6 +33,7 @@ keyconfigdialog::keyconfigdialog(QWidget *parent)
 	
 	connect(ui.cancelButton, SIGNAL(clicked()), this, SLOT(cancelClicked()));
 	round = 0;
+    updateText();
 }
 
 keyconfigdialog::~keyconfigdialog()
@@ -42,32 +43,37 @@ keyconfigdialog::~keyconfigdialog()
 
 void keyconfigdialog::keyPressEvent( QKeyEvent * event)
     {
-	// holding a key would otherwise skip through all the buttons
-	if( event->isAutoRepeat() )
-		return;
-	updateText();
-	
-	if( event->key() != 0 )
-		{
-		__DEBUG2("keyPressEvent: native scancode is:", event->nativeScanCode());
-		scanKeyTable[round] = event->nativeScanCode();
-		}
-	
-    if( round == 9 )
+    // Holding a key must not skip through several bindings.
+    if( event->isAutoRepeat() || round >= 10 )
+        {
+        event->accept();
+        return;
+        }
+
+    if( event->key() != 0 )
+        {
+        __DEBUG2("keyPressEvent: native scancode is:", event->nativeScanCode());
+        scanKeyTable[round] = event->nativeScanCode();
+        }
+    ++round;
+    if( round >= 10 )
         emit(configDone());
-    
-    round++;
+    else
+        updateText();
+    event->accept();
     }
 
 void keyconfigdialog::cancelClicked()
-	{
-	updateText();
-	scanKeyTable[round] = 0;
-    if( round == 9 )
+    {
+    if( round >= 10 )
+        return;
+    scanKeyTable[round] = 0;
+    ++round;
+    if( round >= 10 )
         emit(configDone());
-	round++;
-
-	}
+    else
+        updateText();
+    }
 
 quint32 keyconfigdialog::getKeyBind( int key )
 	{
@@ -75,38 +81,15 @@ quint32 keyconfigdialog::getKeyBind( int key )
 	}
 
 void keyconfigdialog::updateText()
-	{
-	switch( round )
-		{
-		case 0:
-			 ui.keyLabel->setText("Press Down, or \n Press Skip to skip this button");
-			 break;
-		case 1:
-			ui.keyLabel->setText("Press Left, or \n Press Skip to skip this button");
-			break;
-		case 2:
-			ui.keyLabel->setText("Press Right, or \n Press Skip to skip this button");
-			break;
-		case 3:
-			ui.keyLabel->setText("Press A button, or \n Press Skip to skip this button");
-			break;
-		case 4:
-			ui.keyLabel->setText("Press B button, or \n Press Skip to skip this button");
-			break;
-		case 5:
-			ui.keyLabel->setText("Press L button, or \n Press Skip to skip this button");
-			break;
-		case 6:
-			ui.keyLabel->setText("Press R button, or \n Press Skip to skip this button");
-			break;
-		case 7:
-			ui.keyLabel->setText("Press START button, or \n Press Skip to skip this button");
-			break;
-		case 8:
-			ui.keyLabel->setText("Press SELECT button, or \n Press Skip to skip this button");
-			break;
-		case 9:
-			break;
-		}
-	
-	}
+{
+    static const char* names[10] = {
+        "UP", "DOWN", "LEFT", "RIGHT", "A", "B", "L", "R", "START", "SELECT"
+    };
+    if( round >= 10 )
+        {
+        ui.keyLabel->setText("All controls configured.");
+        return;
+        }
+    ui.keyLabel->setText(QString("Press the %1 key\\nor choose Skip to leave it unassigned.")
+                         .arg(QString::fromLatin1(names[round])));
+}}
