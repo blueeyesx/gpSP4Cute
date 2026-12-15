@@ -16,10 +16,13 @@ controlsettings::controlsettings(int dpadSettings, int hiddenABButtons, int touc
     ui.dpadSettings->setCurrentIndex(dpadSettings);
     Q_UNUSED(hiddenABButtons);
     ui.touchScale->setValue(touchScale);
+    ui.buttonOpacity->setValue(buttonOpacity);
+    setButtonOpacity(buttonOpacity);
 
     connect(ui.keyconfigButton, SIGNAL(clicked()), this, SLOT(keyConfig()));
     connect(ui.dpadSettings, SIGNAL(currentIndexChanged(int)), this, SLOT(setDPadSettings(int)));
     connect(ui.touchScale, SIGNAL(valueChanged(int)), this, SLOT(setTouchScale(int)));
+    connect(ui.buttonOpacity, SIGNAL(valueChanged(int)), this, SLOT(setButtonOpacity(int)));
     connect(ui.editTouchLayoutButton, SIGNAL(clicked()), this, SLOT(editTouchLayout()));
     connect(ui.resetTouchLayoutButton, SIGNAL(clicked()), this, SLOT(resetTouchLayout()));
 }
@@ -48,9 +51,17 @@ void controlsettings::setTouchScale(int scale)
     emit(touchScale(scale));
 }
 
-void controlsettings::setOverlayTransparency(int opacity)
+void controlsettings::setButtonOpacity(int opacity)
 {
-    emit(overlayTransparency(qBound(0, opacity, 4)));
+    const int value = qBound(0, opacity, 4);
+    switch (value) {
+    case 0: ui.buttonOpacityLabel->setText("0%"); break;
+    case 1: ui.buttonOpacityLabel->setText("25%"); break;
+    case 2: ui.buttonOpacityLabel->setText("50%"); break;
+    case 3: ui.buttonOpacityLabel->setText("75%"); break;
+    default: ui.buttonOpacityLabel->setText("100%"); break;
+    }
+    emit(buttonOpacity(value));
 }
 
 void controlsettings::editTouchLayout()
