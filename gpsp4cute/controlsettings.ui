@@ -18,13 +18,6 @@
      <layout class="QGridLayout" name="touchGrid">
       <property name="horizontalSpacing"><number>8</number></property>
       <property name="verticalSpacing"><number>8</number></property>
-      <item row="0" column="0"><widget class="QLabel" name="dpadLabel"><property name="text"><string>D-Pad mode</string></property></widget></item>
-      <item row="0" column="1">
-       <widget class="QComboBox" name="dpadSettings">
-        <item><property name="text"><string>4 directions</string></property></item>
-        <item><property name="text"><string>8 directions</string></property></item>
-       </widget>
-      </item>
       <item row="0" column="3">
        <widget class="QPushButton" name="editTouchLayoutButton"><property name="text"><string>Arrange Layout...</string></property></widget>
       </item>
