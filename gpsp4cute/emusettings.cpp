@@ -32,7 +32,7 @@
 #include "emusettings.h"
 #include "cuteDebug.h"
 
-#define KSettingsVersion 12
+#define KSettingsVersion 11
 
 EmuSettings::EmuSettings(QWidget *parent)
     : QMainWindow(parent)
