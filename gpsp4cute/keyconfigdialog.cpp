@@ -56,11 +56,13 @@ void keyconfigdialog::keyPressEvent( QKeyEvent * event)
         scanKeyTable[round] = event->nativeScanCode();
         }
     ++round;
-    if( round >= 10 )
-        emit(configDone());
-    else
-        updateText();
     event->accept();
+    if( round >= 10 )
+        {
+        emit(configDone());
+        return;
+        }
+    updateText();
     }
 
 void keyconfigdialog::cancelClicked()
