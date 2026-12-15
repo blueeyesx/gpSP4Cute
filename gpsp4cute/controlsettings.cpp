@@ -72,9 +72,17 @@ void controlsettings::editTouchLayout()
 void controlsettings::resetTouchLayout()
 {
     if (QMessageBox::question(this, tr("Reset Touch Buttons"),
-            tr("Restore all touchscreen buttons to their default positions?"),
-            QMessageBox::Yes | QMessageBox::No, QMessageBox::No) == QMessageBox::Yes)
+            tr("Restore all touchscreen button positions and sizes to default?"),
+            QMessageBox::Yes | QMessageBox::No, QMessageBox::No) == QMessageBox::Yes) {
+        QSettings settings;
+        for (int i = 0; i < 8; ++i)
+            settings.remove(QString("gpsp_touch_size_v1_%1").arg(i));
+        settings.sync();
+        ui.touchButtonSize->blockSignals(true);
+        ui.touchButtonSize->setValue(100);
+        ui.touchButtonSize->blockSignals(false);
         emit resetTouchLayoutRequested();
+    }
 }
 
 void controlsettings::setTouchButtonIndex(int index)
