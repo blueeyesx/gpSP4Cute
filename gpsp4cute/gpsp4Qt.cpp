@@ -18,6 +18,7 @@
  */
 
 #include "gpsp4Qt.h"
+#include "imagefilters.h"
 #ifdef Q_OS_SYMBIAN
 #include <e32keys.h>
 #endif
@@ -259,6 +260,16 @@ void gpsp4Qt::render()
                                       Qt::SmoothTransformation);
     else if (m_settings.iImageFilter == 4)
         m_filteredBuf = scale2xPixelArt(*m_buf);
+    else if (m_settings.iImageFilter == 5)
+        m_filteredBuf = scale3xPixelArt(*m_buf);
+    else if (m_settings.iImageFilter == 6)
+        m_filteredBuf = hq2xOriginal(*m_buf);
+    else if (m_settings.iImageFilter == 7)
+        m_filteredBuf = xbrzPixelArt(*m_buf, 3);
+    else if (m_settings.iImageFilter == 8)
+        m_filteredBuf = xbrzPixelArt(*m_buf, 2);
+    else if (m_settings.iImageFilter == 9)
+        m_filteredBuf = super2xSaI(*m_buf);
     else
         m_filteredBuf = QImage();
 
@@ -319,9 +330,12 @@ void gpsp4Qt::paintEvent(QPaintEvent *)
         {
         // None uses smooth interpolation; Nearest Neighbor deliberately keeps
         // pixel edges crisp by disabling pixmap interpolation at final scale.
+        // Only legacy Qt smooth-scaling modes use final-stage interpolation.
+        // Edge-aware filters retain their generated pixel pattern.
         painter.setRenderHint(QPainter::SmoothPixmapTransform,
-                              m_settings.iImageFilter != 1
-                              && m_settings.iImageFilter != 4);
+                              m_settings.iImageFilter == 0
+                              || m_settings.iImageFilter == 2
+                              || m_settings.iImageFilter == 3);
         if (m_settings.iImageFilter == 1)
             painter.drawImage(gameRect(), *m_buf);
         else if (!m_filteredBuf.isNull())

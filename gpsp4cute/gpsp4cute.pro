@@ -19,7 +19,11 @@ HEADERS += filewidget.h \
     gpsp4Qt.h \
     cuteErrorDialog.h \
     rightbuttonwidget.h \
-    AntAudio.h
+    AntAudio.h \
+    imagefilters.h \
+    filter.h \
+    types.h \
+    xbrz.h
     
 SOURCES += cuteErrorDialog.cpp \
     filewidget.cpp \
@@ -36,7 +40,11 @@ SOURCES += cuteErrorDialog.cpp \
     main.cpp \
     gpsp4Qt.cpp \
     rightbuttonwidget.cpp \
-    AntAudio.cpp
+    AntAudio.cpp \
+    imagefilters.cpp \
+    hq2x.cpp \
+    2xsai.cpp \
+    xbrz.cpp
     
 FORMS += cuteErrorDialog.ui \
     filewidget.ui \
@@ -83,3 +91,6 @@ DEPLOYMENT += gpspFiles;
 
 packageheader = "$${LITERAL_HASH}{\"gpsp\"}, (0xE0D278F3), 0, 7, 3 "
 default_deployment.pkg_prerules = packageheader
+
+# xBRZ uses C++11 lambdas; GCC 4.6-era Symbian toolchains accept -std=c++0x.
+QMAKE_CXXFLAGS += -std=c++0x
