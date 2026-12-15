@@ -67,7 +67,8 @@ EmuSettings::EmuSettings(QWidget *parent)
 	fileview->hide();
 		
         keysettings =new controlsettings( gpspsettings.iDpadSettings,  gpspsettings.iButtonSettings, gpspsettings.iTouchScale, this );
-	keysettings->setGeometry(QRect(0, 0, 640, 150));
+	// Keep the controls settings panel just above the Save/Load State area.
+	keysettings->setGeometry(QRect(0, 15, 640, 150));
 	keysettings->hide();
 	
 	currentWidget = EMainWidget;
