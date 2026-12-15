@@ -1128,7 +1128,7 @@ struct ColorDistanceRGB
     {
         // GBA artwork contains many identical neighbouring pixels. Skip
         // YCbCr conversion and square root when colors are exactly equal.
-        if (pix1 == pix2)
+        if ((pix1 & 0x00FFFFFFu) == (pix2 & 0x00FFFFFFu))
             return 0.0;
         return distYCbCr(pix1, pix2, luminanceWeight);
     }
