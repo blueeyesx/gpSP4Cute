@@ -266,10 +266,17 @@ void gpsp4Qt::paintEvent(QPaintEvent *)
 
     if (m_buf != NULL)
         {
-        if (!m_filteredBuf.isNull())
+        // None uses smooth interpolation; Nearest Neighbor deliberately keeps
+        // pixel edges crisp by disabling pixmap interpolation at final scale.
+        painter.setRenderHint(QPainter::SmoothPixmapTransform,
+                              m_settings.iImageFilter != 1);
+        if (m_settings.iImageFilter == 1)
+            painter.drawImage(gameRect(), *m_buf);
+        else if (!m_filteredBuf.isNull())
             painter.drawImage(gameRect(), m_filteredBuf);
         else
             painter.drawImage(gameRect(), *m_buf);
+        painter.setRenderHint(QPainter::SmoothPixmapTransform, false);
         }
 
     //Draw pad
