@@ -101,6 +101,7 @@ signals:
     void continueGame();
     void updateSettings( TGPSPSettings );
     void editTouchLayoutRequested();
+    void resetTouchLayoutRequested();
     
 protected:
     void showEvent(QShowEvent* event);
