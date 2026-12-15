@@ -47,6 +47,7 @@ public:
 	
 public:
         void setVolume( TInt aVolume );
+        void adjustVolume( TInt aDelta );
 	TInt8* NextFrameL();
 	TInt FreeBufferCount();
 	void Stop();
