@@ -358,8 +358,6 @@ bool gpsp4Qt::event(QEvent *event)
                 }
                 // Translate the touch point into the original local coordinate
                 // system for the selected movable control.
-                int logicalY = ty;
-                if (logicalY >= height()/2) logicalY -= offY;
                 QRect r0 = touchItemRect(0).translated(0, offY);
                 QRect r1 = touchItemRect(1).translated(offX, offY);
                 QRect r2 = touchItemRect(2).translated(offX, offY);
