@@ -25,13 +25,12 @@ controlsettings::controlsettings( int dpadSettings, int hiddenABButtons, int tou
     : QWidget(parent)
 {
     ui.setupUi(this);
-    ui.dpadSettings->setCurrentIndex( dpadSettings );
+    Q_UNUSED(dpadSettings);
     Q_UNUSED(hiddenABButtons);
     ui.touchScale->setValue( touchScale );
     setTouchButtonIndex(ui.touchButtonIndex->currentIndex());
 
     connect(ui.keyconfigButton, SIGNAL(clicked()), this, SLOT(keyConfig()));
-    connect(ui.dpadSettings, SIGNAL(currentIndexChanged(int)), this, SLOT(setDPadSettings(int)));
     connect(ui.touchScale, SIGNAL(valueChanged(int)), this, SLOT(setTouchScale(int)));
     connect(ui.editTouchLayoutButton, SIGNAL(clicked()), this, SLOT(editTouchLayout()));
     connect(ui.resetTouchLayoutButton, SIGNAL(clicked()), this, SLOT(resetTouchLayout()));
