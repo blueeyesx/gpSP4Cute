@@ -28,6 +28,7 @@
 #include "input.h"
 #include "gpspSettings.h"
 #include "buttonpositions.h"
+#include <QSettings>
 
 uint KAntKeyTable[10]={BUTTON_UP,BUTTON_DOWN,BUTTON_LEFT,BUTTON_RIGHT,BUTTON_A,
 		BUTTON_B,BUTTON_L,BUTTON_R,BUTTON_START,BUTTON_SELECT};
@@ -80,7 +81,7 @@ MEmulatorAdaptation* g_adaption;
 extern u16* g_screenptr;
 
 gpsp4Qt::gpsp4Qt(QWidget *parent)
-    : QWidget(parent), m_buf(NULL), m_softKeys(0), m_hardKeys(0), m_errorDialog(NULL), m_inMenu(false)
+    : QWidget(parent), m_buf(NULL), m_softKeys(0), m_hardKeys(0), m_errorDialog(NULL), m_inMenu(false), m_layoutEditMode(false), m_dragTouchIndex(-1)
 {
     // sane defaults until the real settings arrive from the menu
     m_settings.iVersion = 0;
@@ -94,6 +95,20 @@ gpsp4Qt::gpsp4Qt(QWidget *parent)
     m_settings.iButtonOpacity = 4;
     m_settings.iTouchScale = 100;
     m_touchScale = 100;
+    m_touchPositions[0] = dpad_point;
+    m_touchPositions[1] = buttons_point;
+    m_touchPositions[2] = menu_point;
+    m_touchPositions[3] = start_select_point;
+    m_touchPositions[4] = tl_point;
+    m_touchPositions[5] = tr_point;
+    QSettings touchSettings;
+    for (int i = 0; i < 6; ++i) {
+        QString key = QString("gpsp_touch_pos_%1").arg(i);
+        if (touchSettings.contains(key)) {
+            QStringList xy = touchSettings.value(key).toStringList();
+            if (xy.size() == 2) m_touchPositions[i] = QPoint(xy[0].toInt(), xy[1].toInt());
+        }
+    }
     m_settings.iStretch = TGPSPSettings::EMedium;
     m_settings.iLastSlot = 0;
     m_buttonOpacity = m_settings.iButtonOpacity;
@@ -209,12 +224,24 @@ void gpsp4Qt::paintEvent(QPaintEvent *)
     painter.translate(width() / 2, height() / 2);
     painter.scale(m_touchScale / 100.0, m_touchScale / 100.0);
     painter.translate(-width() / 2, -height() / 2);
-    painter.drawPixmap(tl_point, m_tlGraphics);
-    painter.drawPixmap(dpad_point + QPoint(0, offY), m_dpadGraphics);
-    painter.drawPixmap(tr_point + QPoint(offX, 0), m_trGraphics);
-    painter.drawPixmap(buttons_point + QPoint(offX, offY), m_buttonsGraphics);
-    painter.drawPixmap(menu_point, m_menuGraphics);
-    painter.drawPixmap(start_select_point + QPoint(offX, 0), m_startSelectGraphics);
+    painter.drawPixmap(m_touchPositions[4], m_tlGraphics);
+    painter.drawPixmap(m_touchPositions[0] + QPoint(0, offY), m_dpadGraphics);
+    painter.drawPixmap(m_touchPositions[5] + QPoint(offX, 0), m_trGraphics);
+    painter.drawPixmap(m_touchPositions[1] + QPoint(offX, offY), m_buttonsGraphics);
+    painter.drawPixmap(m_touchPositions[2], m_menuGraphics);
+    painter.drawPixmap(m_touchPositions[3] + QPoint(offX, 0), m_startSelectGraphics);
+    if (m_layoutEditMode) {
+        painter.setPen(QPen(QColor(80, 190, 255), 2, Qt::DashLine));
+        for (int i = 0; i < 6; ++i) {
+            QRect r = touchItemRect(i);
+            if (i == 0 || i == 1) r.translate(0, offY);
+            if (i == 1 || i == 3 || i == 5) r.translate(offX, 0);
+            painter.drawRect(r);
+        }
+        painter.setPen(Qt::white);
+        painter.fillRect(QRect(110, 8, 420, 30), QColor(0, 0, 0, 190));
+        painter.drawText(QRect(110, 8, 420, 30), Qt::AlignCenter, tr("Drag buttons to move  |  Backspace: finish"));
+    }
     painter.restore();
 
     if( m_settings.iShowFPS )
@@ -258,38 +285,62 @@ bool gpsp4Qt::event(QEvent *event)
             m_softKeys = 0;
             const int offX = qMax(0, width() - SCREEN_WIDTH);
             const int offY = qMax(0, height() - SCREEN_HEIGHT);
-            for ( int i = 0; i < touchPoints.length(); i++ )
-            {
+            for (int i = 0; i < touchPoints.length(); ++i) {
                 QTouchEvent::TouchPoint tp = touchPoints[i];
-                if ( tp.state() == Qt::TouchPointPressed || tp.state() == Qt::TouchPointMoved || tp.state() == Qt::TouchPointStationary)
-                {
-                    const qreal scale = m_touchScale / 100.0;
-                    const int tx = qRound(width() / 2.0 + (tp.screenPos().x() - width() / 2.0) / scale);
-                    int ty = qRound(height() / 2.0 + (tp.screenPos().y() - height() / 2.0) / scale);
-                    // Top Menu/L/Start/Select/R controls are translated to
-                    // local hit-test coordinates. Lower pads remain bottom-anchored.
-                    if ( ty >= TOP_BUTTON_Y && ty <= SIDE_BUTTON_Y + SMALLBUTTON_HEIGHT )
-                        ty -= TOP_BUTTON_Y;
-                    else if ( ty >= height() / 2 )
-                        ty -= offY;
-
-                    if ( tx < DPAD_WIDTH )
-                    {
-                        m_softKeys |= m_dpad->getGpspKeys(tx, ty);
+                if (tp.state() != Qt::TouchPointPressed && tp.state() != Qt::TouchPointMoved && tp.state() != Qt::TouchPointStationary) continue;
+                const qreal scale = m_touchScale / 100.0;
+                const int tx = qRound(width()/2.0 + (tp.screenPos().x()-width()/2.0)/scale);
+                const int ty = qRound(height()/2.0 + (tp.screenPos().y()-height()/2.0)/scale);
+                if (m_layoutEditMode) {
+                    if (tp.state() == Qt::TouchPointPressed) {
+                        m_dragTouchIndex = -1;
+                        for (int n=0; n<6; ++n) {
+                            QRect hit = touchItemRect(n);
+                            if (n==0 || n==1) hit.translate(0,offY);
+                            if (n==1 || n==3 || n==5) hit.translate(offX,0);
+                            if (hit.contains(tx,ty)) { m_dragTouchIndex=n; break; }
+                        }
+                        m_lastDragPoint=QPoint(tx,ty);
+                    } else if (tp.state()==Qt::TouchPointMoved && m_dragTouchIndex>=0) {
+                        QPoint delta(tx-m_lastDragPoint.x(),ty-m_lastDragPoint.y());
+                        m_touchPositions[m_dragTouchIndex]+=delta;
+                        m_lastDragPoint=QPoint(tx,ty);
+                        m_touchPositions[m_dragTouchIndex].setX(qBound(0,m_touchPositions[m_dragTouchIndex].x(),width()-80));
+                        m_touchPositions[m_dragTouchIndex].setY(qBound(0,m_touchPositions[m_dragTouchIndex].y(),height()-40));
+                        repaint();
                     }
-                    else if ( tx > BUTTON_LEFT_POS + offX )
-                    {
-                        m_softKeys |= m_rightButtons->getGpspKeys(tx - BUTTON_LEFT_POS - offX, ty);
-                    }
+                    continue;
+                }
+                // Translate the touch point into the original local coordinate
+                // system for the selected movable control.
+                int logicalY = ty;
+                if (logicalY >= height()/2) logicalY -= offY;
+                if (QRect(m_touchPositions[0]+QPoint(0,offY),QSize(DPAD_WIDTH,DPAD_HEIGHT)).contains(tx,ty)) {
+                    m_softKeys |= m_dpad->getGpspKeys(tx-m_touchPositions[0].x(), logicalY-m_touchPositions[0].y()+dpad_point.y());
+                } else if (QRect(m_touchPositions[1]+QPoint(offX,offY),QSize(BUTTON_WIDTH,BUTTON_WIDTH)).contains(tx,ty)) {
+                    int x=tx-m_touchPositions[1].x()+buttons_point.x();
+                    int y=logicalY-m_touchPositions[1].y()+buttons_point.y();
+                    m_softKeys |= m_rightButtons->getGpspKeys(x-BUTTON_LEFT_POS,y);
+                } else if (QRect(m_touchPositions[2],m_menuGraphics.size()).contains(tx,ty)) {
+                    m_softKeys |= m_dpad->getGpspKeys(tx-m_touchPositions[2].x(),ty-m_touchPositions[2].y());
+                } else if (QRect(m_touchPositions[4],m_tlGraphics.size()).contains(tx,ty)) {
+                    m_softKeys |= m_dpad->getGpspKeys(tx-m_touchPositions[4].x(),ty-m_touchPositions[4].y()+MENU_HEIGHT);
+                } else if (QRect(m_touchPositions[3]+QPoint(offX,0),m_startSelectGraphics.size()).contains(tx,ty)) {
+                    int x=tx-m_touchPositions[3].x()+(start_select_point.x()-BUTTON_LEFT_POS);
+                    m_softKeys |= m_rightButtons->getGpspKeys(x,ty-m_touchPositions[3].y());
+                } else if (QRect(m_touchPositions[5]+QPoint(offX,0),m_trGraphics.size()).contains(tx,ty)) {
+                    int x=tx-m_touchPositions[5].x()+(tr_point.x()-BUTTON_LEFT_POS);
+                    m_softKeys |= m_rightButtons->getGpspKeys(x,ty-m_touchPositions[5].y()+MENU_HEIGHT);
                 }
             }
-
             event->accept();
             return true;
         }
         case QEvent::TouchEnd:
         {
             m_softKeys = 0;
+            if (m_layoutEditMode && m_dragTouchIndex >= 0) saveTouchLayout();
+            m_dragTouchIndex = -1;
             break;
         }
         case QEvent::FocusOut:
@@ -375,8 +426,10 @@ void gpsp4Qt::keyPressEvent( QKeyEvent * event)
 
     if ( isMenuKey(event) )
         {
-        if ( !event->isAutoRepeat() )
-            showAntSnesMenu();
+        if ( !event->isAutoRepeat() ) {
+            if (m_layoutEditMode) { m_layoutEditMode=false; saveTouchLayout(); repaint(); emit showmenu(); }
+            else showAntSnesMenu();
+        }
         event->accept();
         return;
         }
@@ -470,6 +523,37 @@ void gpsp4Qt::reset()
 void gpsp4Qt::continueGame()
 {
     emit( Start() );
+}
+
+void gpsp4Qt::beginTouchLayoutEdit()
+{
+    m_layoutEditMode = true;
+    m_dragTouchIndex = -1;
+    m_softKeys = 0;
+    m_hardKeys = 0;
+    repaint();
+}
+
+QRect gpsp4Qt::touchItemRect(int index) const
+{
+    switch(index) {
+    case 0: return QRect(m_touchPositions[0], QSize(DPAD_WIDTH,DPAD_HEIGHT));
+    case 1: return QRect(m_touchPositions[1], QSize(BUTTON_WIDTH,BUTTON_WIDTH));
+    case 2: return QRect(m_touchPositions[2],m_menuGraphics.size());
+    case 3: return QRect(m_touchPositions[3],m_startSelectGraphics.size());
+    case 4: return QRect(m_touchPositions[4],m_tlGraphics.size());
+    default: return QRect(m_touchPositions[5],m_trGraphics.size());
+    }
+}
+
+void gpsp4Qt::saveTouchLayout()
+{
+    QSettings settings;
+    for(int i=0;i<6;++i) {
+        QStringList xy; xy << QString::number(m_touchPositions[i].x()) << QString::number(m_touchPositions[i].y());
+        settings.setValue(QString("gpsp_touch_pos_%1").arg(i),xy);
+    }
+    settings.sync();
 }
 
 void gpsp4Qt::updateSettings( TGPSPSettings antSettings )
