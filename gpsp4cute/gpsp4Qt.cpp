@@ -331,8 +331,25 @@ bool gpsp4Qt::event(QEvent *event)
                         const QRect item = touchItemRect(m_dragTouchIndex);
                         const int itemW = item.width();
                         const int itemH = item.height();
-                        m_touchPositions[m_dragTouchIndex].setX(qBound(0,m_touchPositions[m_dragTouchIndex].x(),SCREEN_WIDTH-itemW));
-                        m_touchPositions[m_dragTouchIndex].setY(qBound(0,m_touchPositions[m_dragTouchIndex].y(),SCREEN_HEIGHT-itemH));
+
+                        // Positions are stored in the original 640x360 layout
+                        // coordinate system, while some controls are anchored
+                        // to the real screen's right/bottom edge. Clamp their
+                        // rendered coordinates against the actual widget size,
+                        // then convert back to the stored coordinate system.
+                        QPoint anchorOffset(0, 0);
+                        if (m_dragTouchIndex == 0 || m_dragTouchIndex == 1
+                            || m_dragTouchIndex == 2)
+                            anchorOffset.setY(offY);
+                        if (m_dragTouchIndex == 1 || m_dragTouchIndex == 2
+                            || m_dragTouchIndex == 4 || m_dragTouchIndex == 5
+                            || m_dragTouchIndex == 7)
+                            anchorOffset.setX(offX);
+
+                        QPoint renderedPos = m_touchPositions[m_dragTouchIndex] + anchorOffset;
+                        renderedPos.setX(qBound(0, renderedPos.x(), qMax(0, width() - itemW)));
+                        renderedPos.setY(qBound(0, renderedPos.y(), qMax(0, height() - itemH)));
+                        m_touchPositions[m_dragTouchIndex] = renderedPos - anchorOffset;
                         repaint();
                     }
                     continue;
