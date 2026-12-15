@@ -77,11 +77,28 @@ QImage xbrzPixelArt(const QImage &input, int factor)
 
 QImage super2xSaI(const QImage &input)
 {
-    QImage source=rgb32Source(input);
+    const QImage source=rgb32Source(input);
     if(source.isNull()) return QImage();
     const int w=source.width(), h=source.height();
     QImage output(w*2,h*2,QImage::Format_RGB32);
     if(output.isNull() || !Init_2xSaI(0,32)) return QImage();
-    Super2xSaI32(source.bits(),(u32)(w*4),source.bits(),output.bits(),(u32)(w*8),w,h);
+
+    // Super 2xSaI samples one pixel above/left and up to two pixels
+    // below/right. Build a replicated border so those reads stay in-bounds
+    // even at the outermost source pixels.
+    QImage padded(w+3,h+3,QImage::Format_RGB32);
+    if(padded.isNull()) return QImage();
+    for(int y=0;y<h+3;++y) {
+        const int sy=qBound(0,y-1,h-1);
+        const quint32 *srcLine=reinterpret_cast<const quint32 *>(source.constScanLine(sy));
+        quint32 *padLine=reinterpret_cast<quint32 *>(padded.scanLine(y));
+        for(int x=0;x<w+3;++x) {
+            const int sx=qBound(0,x-1,w-1);
+            padLine[x]=srcLine[sx];
+        }
+    }
+    u8 *src=padded.bits()+padded.bytesPerLine()+sizeof(quint32);
+    Super2xSaI32(src,(u32)padded.bytesPerLine(),src,
+                 output.bits(),(u32)(w*8),w,h);
     return output;
 }
