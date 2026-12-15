@@ -266,8 +266,11 @@ bool gpsp4Qt::event(QEvent *event)
                     const qreal scale = m_touchScale / 100.0;
                     const int tx = qRound(width() / 2.0 + (tp.screenPos().x() - width() / 2.0) / scale);
                     int ty = qRound(height() / 2.0 + (tp.screenPos().y() - height() / 2.0) / scale);
-                    // items in the lower half are anchored to the bottom edge
-                    if ( ty >= height() / 2 )
+                    // Top Menu/L/Start/Select/R controls are translated to
+                    // local hit-test coordinates. Lower pads remain bottom-anchored.
+                    if ( ty >= TOP_BUTTON_Y && ty <= SIDE_BUTTON_Y + SMALLBUTTON_HEIGHT )
+                        ty -= TOP_BUTTON_Y;
+                    else if ( ty >= height() / 2 )
                         ty -= offY;
 
                     if ( tx < DPAD_WIDTH )
