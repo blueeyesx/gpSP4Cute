@@ -27,7 +27,7 @@
       <item row="1" column="2" colspan="3">
        <widget class="QSlider" name="touchScale">
         <property name="minimum"><number>70</number></property>
-        <property name="maximum"><number>130</number></property>
+        <property name="maximum"><number>160</number></property>
         <property name="value"><number>100</number></property>
         <property name="orientation"><enum>Qt::Horizontal</enum></property>
        </widget>
