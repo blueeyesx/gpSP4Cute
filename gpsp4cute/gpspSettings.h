@@ -46,6 +46,7 @@ struct TGPSPSettings
 
     int iButtonOpacity;
     int iStretch;
+    int iFramebufferScale;
     int iTouchScale;
 };
 
