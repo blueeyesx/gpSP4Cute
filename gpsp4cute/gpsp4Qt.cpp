@@ -47,7 +47,7 @@ static const int KDefaultKeys[10][KMaxDefaultKeys] = {
     { Qt::Key_A,         Qt::Key_Q,       0 },
     { Qt::Key_S,         Qt::Key_W,       0 },
     { Qt::Key_Return,    Qt::Key_Enter,   Qt::Key_Space },
-    { Qt::Key_Backspace, Qt::Key_V,       0 }
+    { Qt::Key_V,         0,              0 }
 };
 
 // Same defaults by Symbian scan code, in case Qt maps a key differently.
@@ -310,6 +310,7 @@ bool gpsp4Qt::isMenuKey(QKeyEvent* event) const
         case Qt::Key_No:
         case Qt::Key_Context1:
         case Qt::Key_Context2:
+        case Qt::Key_Backspace:
             return true;
         default:
             break;
@@ -318,7 +319,8 @@ bool gpsp4Qt::isMenuKey(QKeyEvent* event) const
     const quint32 scan = event->nativeScanCode();
     if ( scan == (quint32)EStdKeyMenu || scan == (quint32)EStdKeyApplication0
         || scan == (quint32)EStdKeyNo || scan == (quint32)EStdKeyEscape
-        || scan == (quint32)EStdKeyDevice0 || scan == (quint32)EStdKeyDevice1 )
+        || scan == (quint32)EStdKeyDevice0 || scan == (quint32)EStdKeyDevice1
+        || scan == (quint32)EStdKeyBackspace )
         return true;
 #endif
     return false;
