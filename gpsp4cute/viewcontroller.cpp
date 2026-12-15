@@ -69,6 +69,7 @@ ViewController::ViewController()
     connect(settingsView, SIGNAL(continueGame()), this, SLOT(continueGame()));
     
     connect(settingsView, SIGNAL(updateSettings(TGPSPSettings)), emuView, SLOT(updateSettings(TGPSPSettings)));
+    connect(settingsView, SIGNAL(editTouchLayoutRequested()), this, SLOT(startTouchLayoutEdit()));
     
     connect(emuView, SIGNAL(showmenu()), this, SLOT(showSettings()));
 }
@@ -140,6 +141,16 @@ void ViewController::showSettings()
 	settingsView->show();
 	settingsView->activateWindow();
 	}
+
+void ViewController::startTouchLayoutEdit()
+{
+    settingsView->hide();
+    captureGameKeys();
+    emuView->show();
+    emuView->activateWindow();
+    emuView->beginTouchLayoutEdit();
+    emuView->setFocus(Qt::ActiveWindowFocusReason);
+}
 
 void ViewController::LoadState( int state )
 	{
