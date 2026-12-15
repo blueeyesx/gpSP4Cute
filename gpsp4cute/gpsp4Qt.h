@@ -29,6 +29,16 @@
 #include <QList>
 #include <QThread>
 #include <QImage>
+// these used to arrive indirectly through the (removed) QtOpenGL include
+#include <QWidget>
+#include <QPixmap>
+#include <QPainter>
+#include <QPoint>
+#include <QColor>
+#include <QEvent>
+#include <QTouchEvent>
+#include <QApplication>
+#include <QTimer>
 
 #include "dpadwidget.h" 
 #include "gpspSettings.h"
