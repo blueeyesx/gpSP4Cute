@@ -81,7 +81,6 @@
     <widget class="QGroupBox" name="physicalGroup">
      <property name="title"><string>Physical / Keyboard Controls</string></property>
      <layout class="QHBoxLayout" name="physicalLayout">
-      <item><widget class="QLabel" name="physicalHint"><property name="text"><string>Assign phone keys to GBA controls</string></property><property name="wordWrap"><bool>true</bool></property></widget></item>
       <item><spacer name="physicalSpacer"><property name="orientation"><enum>Qt::Horizontal</enum></property><property name="sizeHint" stdset="0"><size><width>24</width><height>20</height></size></property></spacer></item>
       <item><widget class="QPushButton" name="keyconfigButton"><property name="text"><string>Configure Keys...</string></property></widget></item>
      </layout>
