@@ -311,8 +311,8 @@ bool gpsp4Qt::event(QEvent *event)
                 QTouchEvent::TouchPoint tp = touchPoints[i];
                 if (tp.state() != Qt::TouchPointPressed && tp.state() != Qt::TouchPointMoved && tp.state() != Qt::TouchPointStationary) continue;
                 const qreal scale = m_touchScale / 100.0;
-                const int tx = qRound(width()/2.0 + (tp.screenPos().x()-width()/2.0)/scale);
-                const int ty = qRound(height()/2.0 + (tp.screenPos().y()-height()/2.0)/scale);
+                const int tx = qRound(width()/2.0 + (tp.pos().x()-width()/2.0)/scale);
+                const int ty = qRound(height()/2.0 + (tp.pos().y()-height()/2.0)/scale);
                 if (m_layoutEditMode) {
                     if (tp.state() == Qt::TouchPointPressed) {
                         m_dragTouchIndex = -1;
