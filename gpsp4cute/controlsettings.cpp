@@ -32,6 +32,7 @@ controlsettings::controlsettings( int dpadSettings, int hiddenABButtons, int tou
     connect(ui.dpadSettings, SIGNAL(currentIndexChanged(int)), this, SLOT(setDPadSettings(int)));
     connect(ui.touchScale, SIGNAL(valueChanged(int)), this, SLOT(setTouchScale(int)));
     connect(ui.editTouchLayoutButton, SIGNAL(clicked()), this, SLOT(editTouchLayout()));
+    connect(ui.resetTouchLayoutButton, SIGNAL(clicked()), this, SLOT(resetTouchLayout()));
 }
 
 controlsettings::~controlsettings()
@@ -62,4 +63,12 @@ void controlsettings::setTouchScale( int scale )
 void controlsettings::editTouchLayout()
 {
     emit startTouchLayoutEdit();
+}
+
+void controlsettings::resetTouchLayout()
+{
+    if (QMessageBox::question(this, tr("Reset Touch Buttons"),
+            tr("Restore all touchscreen buttons to their default positions?"),
+            QMessageBox::Yes | QMessageBox::No, QMessageBox::No) == QMessageBox::Yes)
+        emit resetTouchLayoutRequested();
 }
