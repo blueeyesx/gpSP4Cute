@@ -46,6 +46,7 @@ struct TGPSPSettings
 
     int iButtonOpacity;
     int iStretch;
+    int iTouchScale;
 };
 
 #endif /* ANTSETTINGS_H_ */
