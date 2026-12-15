@@ -28,7 +28,56 @@
 #include "input.h"
 #include "gpspSettings.h"
 #include "buttonpositions.h"
+
 #include <QSettings>
+
+// Scale2x pixel-art scaler. Each source pixel becomes a 2x2 block; only
+// matching edge-neighbour patterns are blended into adjacent source colors.
+static QImage scale2xPixelArt(const QImage &source)
+{
+    if (source.isNull())
+        return QImage();
+
+    const int width = source.width();
+    const int height = source.height();
+    QImage output(width * 2, height * 2, QImage::Format_RGB16);
+    if (output.isNull())
+        return QImage();
+
+    for (int y = 0; y < height; ++y) {
+        const quint16 *above = reinterpret_cast<const quint16 *>(
+                    source.constScanLine(y > 0 ? y - 1 : y));
+        const quint16 *middle = reinterpret_cast<const quint16 *>(
+                    source.constScanLine(y));
+        const quint16 *below = reinterpret_cast<const quint16 *>(
+                    source.constScanLine(y + 1 < height ? y + 1 : y));
+        quint16 *top = reinterpret_cast<quint16 *>(output.scanLine(y * 2));
+        quint16 *bottom = reinterpret_cast<quint16 *>(output.scanLine(y * 2 + 1));
+
+        for (int x = 0; x < width; ++x) {
+            const quint16 B = above[x];
+            const quint16 D = middle[x > 0 ? x - 1 : x];
+            const quint16 E = middle[x];
+            const quint16 F = middle[x + 1 < width ? x + 1 : x];
+            const quint16 H = below[x];
+
+            quint16 E0 = E, E1 = E, E2 = E, E3 = E;
+            if (B != H && D != F) {
+                if (D == B) E0 = D;
+                if (B == F) E1 = F;
+                if (D == H) E2 = D;
+                if (H == F) E3 = F;
+            }
+
+            top[x * 2] = E0;
+            top[x * 2 + 1] = E1;
+            bottom[x * 2] = E2;
+            bottom[x * 2 + 1] = E3;
+        }
+    }
+    return output;
+}
+
 
 uint KAntKeyTable[10]={BUTTON_UP,BUTTON_DOWN,BUTTON_LEFT,BUTTON_RIGHT,BUTTON_A,
 		BUTTON_B,BUTTON_L,BUTTON_R,BUTTON_START,BUTTON_SELECT};
@@ -208,6 +257,8 @@ void gpsp4Qt::render()
                                       GBA_SCREEN_HEIGHT * 4,
                                       Qt::IgnoreAspectRatio,
                                       Qt::SmoothTransformation);
+    else if (m_settings.iImageFilter == 4)
+        m_filteredBuf = scale2xPixelArt(*m_buf);
     else
         m_filteredBuf = QImage();
 
@@ -269,7 +320,8 @@ void gpsp4Qt::paintEvent(QPaintEvent *)
         // None uses smooth interpolation; Nearest Neighbor deliberately keeps
         // pixel edges crisp by disabling pixmap interpolation at final scale.
         painter.setRenderHint(QPainter::SmoothPixmapTransform,
-                              m_settings.iImageFilter != 1);
+                              m_settings.iImageFilter != 1
+                              && m_settings.iImageFilter != 4);
         if (m_settings.iImageFilter == 1)
             painter.drawImage(gameRect(), *m_buf);
         else if (!m_filteredBuf.isNull())
