@@ -131,7 +131,7 @@ MEmulatorAdaptation* g_adaption;
 extern u16* g_screenptr;
 
 gpsp4Qt::gpsp4Qt(QWidget *parent)
-    : QWidget(parent), m_buf(NULL), m_softKeys(0), m_hardKeys(0), m_errorDialog(NULL), m_inMenu(false), m_layoutEditMode(false), m_dragTouchIndex(-1), m_xbrzFrameSkipCounter(0)
+    : QWidget(parent), m_buf(NULL), m_xbrzFrameSkipCounter(0), m_softKeys(0), m_hardKeys(0), m_errorDialog(NULL), m_inMenu(false), m_layoutEditMode(false), m_dragTouchIndex(-1)
 {
     // sane defaults until the real settings arrive from the menu
     m_settings.iVersion = 0;
@@ -791,6 +791,7 @@ void gpsp4Qt::updateSettings( TGPSPSettings antSettings )
 {
     __DEBUG_IN
     m_settings = antSettings;
+    m_xbrzFrameSkipCounter = 0;
     m_touchScale = qBound(70, antSettings.iTouchScale, 130);
     QSettings touchSettings;
     for (int i = 0; i < 8; ++i)
