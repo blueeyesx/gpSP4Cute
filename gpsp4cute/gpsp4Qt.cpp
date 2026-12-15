@@ -552,6 +552,25 @@ void gpsp4Qt::continueGame()
     emit( Start() );
 }
 
+void gpsp4Qt::resetTouchLayout()
+{
+    // Restore the original factory positions for all eight independent controls.
+    m_touchPositions[0] = dpad_point;
+    m_touchPositions[1] = buttons_point + QPoint(108, 4); // A
+    m_touchPositions[2] = buttons_point + QPoint(7, 107); // B
+    m_touchPositions[3] = menu_point;
+    m_touchPositions[4] = start_select_point;             // Start
+    m_touchPositions[5] = start_select_point + QPoint(40, 0); // Select
+    m_touchPositions[6] = tl_point;
+    m_touchPositions[7] = tr_point;
+
+    QSettings settings;
+    for (int i = 0; i < 8; ++i)
+        settings.remove(QString("gpsp_touch_pos_v2_%1").arg(i));
+    settings.sync();
+    repaint();
+}
+
 void gpsp4Qt::beginTouchLayoutEdit()
 {
     m_layoutEditMode = true;
