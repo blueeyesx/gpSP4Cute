@@ -40,6 +40,8 @@ public slots:
      void setTouchScale( int scale );
      void editTouchLayout();
      void resetTouchLayout();
+     void setTouchButtonIndex(int index);
+     void setTouchButtonSize(int size);
 signals:
      void runkeyconfig();
      void dpadSettings(int settings);
