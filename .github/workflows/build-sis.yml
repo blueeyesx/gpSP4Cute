@@ -84,6 +84,16 @@ jobs:
           $link = Join-Path $cache "epoc32\tools\qt"
           if (-not (Test-Path $link)) { New-Item -ItemType Junction -Path $link -Target $cache | Out-Null }
           qmake -query | Write-Host
+          # bldmake wants the Symbian SDK's own cpp.exe (in ...\gcc\bin) first in PATH,
+          # not the MinGW one that ships with the runner.
+          $cpp = Get-ChildItem (Join-Path $cache "epoc32\gcc") -Recurse -File -Filter cpp.exe -ErrorAction SilentlyContinue |
+                 Where-Object { $_.FullName -match '\\gcc\\bin\\' } | Select-Object -First 1
+          if (-not $cpp) {
+            Get-ChildItem (Join-Path $cache "epoc32\gcc") -Recurse -ErrorAction SilentlyContinue | Select-Object -First 40 FullName | Format-Table -HideTableHeaders | Out-String | Write-Host
+            throw "cpp.exe of the Symbian SDK (epoc32\gcc\bin) not found"
+          }
+          Write-Host "Using SDK cpp: $($cpp.FullName)"
+          $env:PATH = "$($cpp.DirectoryName);" + (($env:PATH -split ';' | Where-Object { $_ -and $_ -notmatch 'mingw' }) -join ';')
           $global:LASTEXITCODE = 0
           qmake -spec symbian-abld gpsp4cute.pro
           if ($LASTEXITCODE -ne 0) { throw "qmake failed" }
