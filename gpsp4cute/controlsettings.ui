@@ -81,6 +81,17 @@
      <string>enable hidden A+B buttons</string>
     </property>
    </item>
+   <widget class="QLabel" name="touchScaleLabel">
+    <property name="geometry"><rect><x>10</x><y>78</y><width>150</width><height>28</height></rect></property>
+    <property name="text"><string>Touch layout size</string></property>
+   </widget>
+   <widget class="QSlider" name="touchScale">
+    <property name="geometry"><rect><x>170</x><y>78</y><width>440</width><height>28</height></rect></property>
+    <property name="minimum"><number>70</number></property>
+    <property name="maximum"><number>130</number></property>
+    <property name="value"><number>100</number></property>
+    <property name="orientation"><enum>Qt::Horizontal</enum></property>
+   </widget>
   </widget>
  </widget>
  <layoutdefault spacing="6" margin="11"/>
