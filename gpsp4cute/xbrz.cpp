@@ -288,63 +288,16 @@ double distYCbCr(uint32_t pix1, uint32_t pix2, double lumaWeight)
 }
 
 
-struct DistYCbCrBuffer //30% perf boost compared to distYCbCr()!
+// Symbian E6 has limited memory. The desktop-optimized implementation
+// below used a 256^3 float lookup table (~64 MiB), which can terminate the
+// application when xBRZ is selected. Calculate the distance directly instead.
+struct DistYCbCrBuffer
 {
-public:
     static double dist(uint32_t pix1, uint32_t pix2)
     {
-#ifdef ENABLE_FOR_TEXTURE_FILTERING
-#if defined _MSC_VER && _MSC_VER < 1900
-#error function scope static initialization is not yet thread-safe!
-#endif
-#endif
-        static const DistYCbCrBuffer inst;
-        return inst.distImpl(pix1, pix2);
+        return distYCbCr(pix1, pix2, 1.0);
     }
-
-private:
-    DistYCbCrBuffer() : buffer(256 * 256 * 256)
-    {
-        for (uint32_t i = 0; i < 256 * 256 * 256; ++i) //startup time: 114 ms on Intel Core i5 (four cores)
-        {
-            const int r_diff = getByte<2>(i) * 2 - 255;
-            const int g_diff = getByte<1>(i) * 2 - 255;
-            const int b_diff = getByte<0>(i) * 2 - 255;
-
-            const double k_b = 0.0593; //ITU-R BT.2020 conversion
-            const double k_r = 0.2627; //
-            const double k_g = 1.0 - k_b - k_r;
-
-            const double scale_b = 0.5 / (1.0 - k_b);
-            const double scale_r = 0.5 / (1.0 - k_r);
-
-            const double y   = k_r * r_diff + k_g * g_diff + k_b * b_diff; //[!], analog YCbCr!
-            const double c_b = scale_b * (b_diff - y);
-            const double c_r = scale_r * (r_diff - y);
-
-            buffer[i] = static_cast<float>(std::sqrt(square(y) + square(c_b) + square(c_r)));
-        }
-    }
-
-    double distImpl(uint32_t pix1, uint32_t pix2) const
-    {
-        //if (pix1 == pix2) -> 8% perf degradation!
-        //    return 0;
-        //if (pix1 > pix2)
-        //	  std::swap(pix1, pix2); -> 30% perf degradation!!!
-
-        const int r_diff = static_cast<int>(getRed  (pix1)) - getRed  (pix2);
-        const int g_diff = static_cast<int>(getGreen(pix1)) - getGreen(pix2);
-        const int b_diff = static_cast<int>(getBlue (pix1)) - getBlue (pix2);
-
-        return buffer[(((r_diff + 255) / 2) << 16) | //slightly reduce precision (division by 2) to squeeze value into single byte
-                      (((g_diff + 255) / 2) <<  8) |
-                      (( b_diff + 255) / 2)];
-    }
-
-    std::vector<float> buffer; //consumes 64 MB memory; using double is only 2% faster, but takes 128 MB
 };
-
 
 enum BlendType
 {
