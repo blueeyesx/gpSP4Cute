@@ -103,6 +103,7 @@ public slots:
     void showAntSnesMenu();
     void updateSettings( TGPSPSettings );
     void beginTouchLayoutEdit();
+    void resetTouchLayout();
     void showErrorNote( QString message );
     void errorNoteDismissed();
     		
