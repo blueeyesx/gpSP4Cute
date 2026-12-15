@@ -16,6 +16,7 @@ controlsettings::controlsettings(int dpadSettings, int hiddenABButtons, int touc
     ui.dpadSettings->setCurrentIndex(dpadSettings);
     Q_UNUSED(hiddenABButtons);
     ui.touchScale->setValue(touchScale);
+    ui.touchScaleValueLabel->setText(QString::number(touchScale) + "%");
     ui.buttonOpacity->setValue(buttonOpacity);
     setButtonOpacity(buttonOpacity);
 
@@ -48,6 +49,7 @@ void controlsettings::setButtonSettings(int settings)
 
 void controlsettings::setTouchScale(int scale)
 {
+    ui.touchScaleValueLabel->setText(QString::number(scale) + "%");
     emit(touchScale(scale));
 }
 
