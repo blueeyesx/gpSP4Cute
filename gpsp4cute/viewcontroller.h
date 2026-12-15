@@ -38,6 +38,7 @@ public:
 public slots:
     void loadROM( QString rom, TGPSPSettings antSettings );
     void showSettings();
+    void startTouchLayoutEdit();
     void LoadState( int state );
     void SaveState( int state );
     void reset();
