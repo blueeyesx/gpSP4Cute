@@ -20,15 +20,17 @@
 
 #include "videosettings.h"
 
-videosettings::videosettings( bool showFps, int stretch, QWidget *parent)
+videosettings::videosettings( bool showFps, int stretch, int framebufferScale, QWidget *parent)
     : QWidget(parent)
 {
     ui.setupUi(this);
     ui.showFPSbox->setChecked( showFps );
     ui.strechSettings->setCurrentIndex( stretch );
+    ui.framebufferScale->setCurrentIndex( framebufferScale );
 
     connect(ui.showFPSbox, SIGNAL(stateChanged(int)), this, SLOT(showFPSChecked(int)));
     connect(ui.strechSettings, SIGNAL(currentIndexChanged(int)), this, SLOT(stretchIndexChecked(int)));
+    connect(ui.framebufferScale, SIGNAL(currentIndexChanged(int)), this, SLOT(framebufferScaleChanged(int)));
 
 }
 
@@ -45,5 +47,10 @@ void videosettings::showFPSChecked( int state )
 void videosettings::stretchIndexChecked( int state )
 {
    emit (stretch(  state ));
+}
+
+void videosettings::framebufferScaleChanged( int state )
+{
+   emit (framebufferScale( state ));
 }
 
