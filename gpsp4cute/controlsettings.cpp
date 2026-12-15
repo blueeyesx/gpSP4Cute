@@ -16,12 +16,10 @@ controlsettings::controlsettings(int dpadSettings, int hiddenABButtons, int touc
     ui.dpadSettings->setCurrentIndex(dpadSettings);
     Q_UNUSED(hiddenABButtons);
     ui.touchScale->setValue(touchScale);
-    ui.overlayTransparency->setValue(qBound(0, buttonOpacity, 4));
 
     connect(ui.keyconfigButton, SIGNAL(clicked()), this, SLOT(keyConfig()));
     connect(ui.dpadSettings, SIGNAL(currentIndexChanged(int)), this, SLOT(setDPadSettings(int)));
     connect(ui.touchScale, SIGNAL(valueChanged(int)), this, SLOT(setTouchScale(int)));
-    connect(ui.overlayTransparency, SIGNAL(valueChanged(int)), this, SLOT(setOverlayTransparency(int)));
     connect(ui.editTouchLayoutButton, SIGNAL(clicked()), this, SLOT(editTouchLayout()));
     connect(ui.resetTouchLayoutButton, SIGNAL(clicked()), this, SLOT(resetTouchLayout()));
 }
