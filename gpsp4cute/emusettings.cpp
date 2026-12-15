@@ -739,7 +739,8 @@ bool EmuSettings::eventFilter(QObject* obj, QEvent* event)
                            || k == Qt::Key_Left || k == Qt::Key_Right );
     const bool isSelect = ( k == Qt::Key_Select );
     const bool isEnter = ( k == Qt::Key_Return || k == Qt::Key_Enter );
-    const bool isBack = ( k == Qt::Key_Escape || k == Qt::Key_Back || k == Qt::Key_Context2 );
+    const bool isBack = ( k == Qt::Key_Escape || k == Qt::Key_Back
+                          || k == Qt::Key_Context2 || k == Qt::Key_Backspace );
 
     // nothing focused in the menu: first arrow / OK press picks a control
     if( fw == NULL )
