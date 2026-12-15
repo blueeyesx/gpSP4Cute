@@ -34,7 +34,7 @@ const int BUTTONS_CENTER_BOTTOM = KCenter_y + 10;
 const int BUTTONS_TOP = 200 - 30;
 
 const int SELECT_LEFT = BUTTON_WIDTH - SMALLBUTTON_WIDTH / 2;
-const int R_TOP = MENU_HEIGHT + SMALLBUTTON_HEIGHT;
+const int R_TOP = SIDE_BUTTON_Y + SMALLBUTTON_HEIGHT;
 
 rightbuttonwidget::rightbuttonwidget(QObject *parent)
     : QObject(parent), m_buttonSettings(0)
@@ -50,7 +50,7 @@ rightbuttonwidget::~rightbuttonwidget()
 quint32 rightbuttonwidget::getGpspKeys( int x, int y )
 {
     quint32 key = 0;
-    if(  y <= MENU_HEIGHT )
+    if(  y >= TOP_BUTTON_Y && y <= TOP_BUTTON_Y + MENU_HEIGHT )
         {
         //select or start was pressed
         if( x > SELECT_LEFT )
@@ -58,7 +58,7 @@ quint32 rightbuttonwidget::getGpspKeys( int x, int y )
         else
              key = BUTTON_START;
         }
-    else if(  y > MENU_HEIGHT && y <= R_TOP )
+    else if(  y > SIDE_BUTTON_Y && y <= R_TOP )
         {
         //R was pressed
         key = BUTTON_R;
