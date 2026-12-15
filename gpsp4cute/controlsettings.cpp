@@ -19,6 +19,7 @@
 
 
 #include "controlsettings.h"
+#include <QSettings>
 
 controlsettings::controlsettings( int dpadSettings, int hiddenABButtons, int touchScale, QWidget *parent)
     : QWidget(parent)
@@ -27,12 +28,15 @@ controlsettings::controlsettings( int dpadSettings, int hiddenABButtons, int tou
     ui.dpadSettings->setCurrentIndex( dpadSettings );
     Q_UNUSED(hiddenABButtons);
     ui.touchScale->setValue( touchScale );
+    setTouchButtonIndex(ui.touchButtonIndex->currentIndex());
 
     connect(ui.keyconfigButton, SIGNAL(clicked()), this, SLOT(keyConfig()));
     connect(ui.dpadSettings, SIGNAL(currentIndexChanged(int)), this, SLOT(setDPadSettings(int)));
     connect(ui.touchScale, SIGNAL(valueChanged(int)), this, SLOT(setTouchScale(int)));
     connect(ui.editTouchLayoutButton, SIGNAL(clicked()), this, SLOT(editTouchLayout()));
     connect(ui.resetTouchLayoutButton, SIGNAL(clicked()), this, SLOT(resetTouchLayout()));
+    connect(ui.touchButtonIndex, SIGNAL(currentIndexChanged(int)), this, SLOT(setTouchButtonIndex(int)));
+    connect(ui.touchButtonSize, SIGNAL(valueChanged(int)), this, SLOT(setTouchButtonSize(int)));
 }
 
 controlsettings::~controlsettings()
@@ -71,4 +75,22 @@ void controlsettings::resetTouchLayout()
             tr("Restore all touchscreen buttons to their default positions?"),
             QMessageBox::Yes | QMessageBox::No, QMessageBox::No) == QMessageBox::Yes)
         emit resetTouchLayoutRequested();
+}
+
+void controlsettings::setTouchButtonIndex(int index)
+{
+    QSettings settings;
+    int size = settings.value(QString("gpsp_touch_size_v1_%1").arg(index), 100).toInt();
+    ui.touchButtonSize->blockSignals(true);
+    ui.touchButtonSize->setValue(qBound(60, size, 160));
+    ui.touchButtonSize->blockSignals(false);
+}
+
+void controlsettings::setTouchButtonSize(int size)
+{
+    QSettings settings;
+    settings.setValue(QString("gpsp_touch_size_v1_%1").arg(ui.touchButtonIndex->currentIndex()), qBound(60, size, 160));
+    settings.sync();
+    // Mark the settings as changed so Continue applies the new size immediately.
+    emit touchScale(ui.touchScale->value());
 }
