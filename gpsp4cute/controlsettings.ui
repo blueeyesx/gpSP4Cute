@@ -55,7 +55,7 @@
    </item>
    <item>
     <widget class="QGroupBox" name="physicalGroup">
-     <property name="title"><string>Physical / Keyboard Controls</string></property>
+     <property name="title"><string>Physical Controls</string></property>
      <layout class="QGridLayout" name="physicalLayout">
       <property name="horizontalSpacing"><number>8</number></property>
       <property name="verticalSpacing"><number>4</number></property>
