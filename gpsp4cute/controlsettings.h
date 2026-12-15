@@ -29,17 +29,19 @@ class controlsettings : public QWidget
     Q_OBJECT
 
 public:
-    controlsettings( int dpadSettings, int hiddenABButtons, QWidget *parent = 0);
+    controlsettings( int dpadSettings, int hiddenABButtons, int touchScale, QWidget *parent = 0);
     ~controlsettings();
 
 public slots: 
      void keyConfig();
      void setDPadSettings( int settings );
      void setButtonSettings( int settings );
+     void setTouchScale( int scale );
 signals:
      void runkeyconfig();
      void dpadSettings(int settings);
      void buttonSettings( int settings );
+     void touchScale( int scale );
 
 private:
     Ui::controlsettingsClass ui;
