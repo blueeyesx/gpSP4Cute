@@ -32,7 +32,7 @@
 #include "emusettings.h"
 #include "cuteDebug.h"
 
-#define KSettingsVersion 11
+#define KSettingsVersion 12
 
 EmuSettings::EmuSettings(QWidget *parent)
     : QMainWindow(parent)
@@ -66,7 +66,7 @@ EmuSettings::EmuSettings(QWidget *parent)
 	fileview->setGeometry(QRect(0, 0, 640, 150));
 	fileview->hide();
 		
-        keysettings =new controlsettings( gpspsettings.iDpadSettings,  gpspsettings.iButtonSettings, this );
+        keysettings =new controlsettings( gpspsettings.iDpadSettings,  gpspsettings.iButtonSettings, gpspsettings.iTouchScale, this );
 	keysettings->setGeometry(QRect(0, 0, 640, 150));
 	keysettings->hide();
 	
@@ -104,6 +104,7 @@ EmuSettings::EmuSettings(QWidget *parent)
 	connect( keysettings, SIGNAL(runkeyconfig()), this, SLOT( keyConfig() ));
         connect( keysettings, SIGNAL(dpadSettings(int)), this, SLOT( DPadSettings(int) ));
         connect( keysettings, SIGNAL(buttonSettings(int)), this, SLOT( ButtonSettings(int) ));
+        connect( keysettings, SIGNAL(touchScale(int)), this, SLOT( TouchScale(int) ));
 
 	romloaded = false;
 	settingsChanged = false;
@@ -225,6 +226,12 @@ void EmuSettings::ButtonSettings( int settings )
 {
     settingsChanged = true;
     gpspsettings.iButtonSettings = settings;
+}
+
+void EmuSettings::TouchScale( int scale )
+{
+    settingsChanged = true;
+    gpspsettings.iTouchScale = scale;
 }
 
 
@@ -507,6 +514,7 @@ void EmuSettings::setDefaultSettings()
         gpspsettings.iStretch = TGPSPSettings::EMedium; // keep aspect ratio (3:2) on the 640x480 E6 screen
         gpspsettings.iButtonOpacity = 4;
         gpspsettings.iButtonSettings = 0;
+        gpspsettings.iTouchScale = 100;
 	__DEBUG_OUT
 	}
 
@@ -534,6 +542,7 @@ void EmuSettings::savecurrentSettings()
         settings.setValue("gpsp_ButtonOpacity", gpspsettings.iButtonOpacity);
         settings.setValue("gpsp_Stretch", gpspsettings.iStretch);
         settings.setValue("gpsp_ButtonSettings", gpspsettings.iButtonSettings);
+        settings.setValue("gpsp_TouchScale", gpspsettings.iTouchScale);
 	settings.sync();
 	__DEBUG_OUT
 	}
@@ -568,6 +577,7 @@ void EmuSettings::loadSettings()
         gpspsettings.iButtonOpacity = settings.value("gpsp_ButtonOpacity").toInt();
         gpspsettings.iStretch = settings.value("gpsp_Stretch").toInt();
         gpspsettings.iButtonSettings = settings.value("gpsp_ButtonSettings").toInt();
+        gpspsettings.iTouchScale = settings.value("gpsp_TouchScale", 100).toInt();
 	__DEBUG_OUT
 	}
 
