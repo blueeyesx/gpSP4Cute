@@ -197,8 +197,13 @@ void gpsp4Qt::render()
         m_filteredBuf = m_buf->scaled(GBA_SCREEN_WIDTH * 2,
                                       GBA_SCREEN_HEIGHT * 2,
                                       Qt::IgnoreAspectRatio,
-                                      Qt::SmoothTransformation);
+                                      Qt::FastTransformation);
     else if (m_settings.iImageFilter == 2)
+        m_filteredBuf = m_buf->scaled(GBA_SCREEN_WIDTH * 2,
+                                      GBA_SCREEN_HEIGHT * 2,
+                                      Qt::IgnoreAspectRatio,
+                                      Qt::SmoothTransformation);
+    else if (m_settings.iImageFilter == 3)
         m_filteredBuf = m_buf->scaled(GBA_SCREEN_WIDTH * 4,
                                       GBA_SCREEN_HEIGHT * 4,
                                       Qt::IgnoreAspectRatio,
