@@ -147,6 +147,7 @@ private:
     int m_screenHeight;
     bool m_inMenu;
     int m_touchScale;
+    int m_touchSizes[8];
     QPoint m_touchPositions[8];
     bool m_layoutEditMode;
     int m_dragTouchIndex;
