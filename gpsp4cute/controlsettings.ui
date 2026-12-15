@@ -24,7 +24,7 @@
       <item row="0" column="2"><widget class="QPushButton" name="editTouchLayoutButton"><property name="text"><string>Arrange Layout...</string></property></widget></item>
       <item row="1" column="0"><widget class="QPushButton" name="keyconfigButton"><property name="text"><string>Configure Keys...</string></property></widget></item>
       <item row="1" column="1"><widget class="QLabel" name="touchScaleLabel"><property name="text"><string>Button Size</string></property></widget></item>
-      <item row="1" column="2" colspan="3">
+      <item row="1" column="2" colspan="2">
        <widget class="QSlider" name="touchScale">
         <property name="maximumSize"><size><width>180</width><height>16777215</height></size></property>
         <property name="minimum"><number>70</number></property>
@@ -33,6 +33,7 @@
         <property name="orientation"><enum>Qt::Horizontal</enum></property>
        </widget>
       </item>
+      <item row="1" column="4"><widget class="QLabel" name="touchScaleValueLabel"><property name="minimumSize"><size><width>45</width><height>0</height></size></property><property name="text"><string>100%</string></property></widget></item>
       <item row="2" column="0"><widget class="QLabel" name="buttonOpacityTitle"><property name="text"><string>Button Opacity</string></property></widget></item>
       <item row="2" column="1" colspan="3">
        <widget class="QSlider" name="buttonOpacity">
