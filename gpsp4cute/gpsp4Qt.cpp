@@ -92,6 +92,8 @@ gpsp4Qt::gpsp4Qt(QWidget *parent)
     m_settings.iDpadSettings = 0;
     m_settings.iButtonSettings = 0;
     m_settings.iButtonOpacity = 4;
+    m_settings.iTouchScale = 100;
+    m_touchScale = 100;
     m_settings.iStretch = TGPSPSettings::EMedium;
     m_settings.iLastSlot = 0;
     m_buttonOpacity = m_settings.iButtonOpacity;
@@ -203,12 +205,17 @@ void gpsp4Qt::paintEvent(QPaintEvent *)
         }
 
     //Draw pad
+    painter.save();
+    painter.translate(width() / 2, height() / 2);
+    painter.scale(m_touchScale / 100.0, m_touchScale / 100.0);
+    painter.translate(-width() / 2, -height() / 2);
     painter.drawPixmap(tl_point, m_tlGraphics);
     painter.drawPixmap(dpad_point + QPoint(0, offY), m_dpadGraphics);
     painter.drawPixmap(tr_point + QPoint(offX, 0), m_trGraphics);
     painter.drawPixmap(buttons_point + QPoint(offX, offY), m_buttonsGraphics);
     painter.drawPixmap(menu_point, m_menuGraphics);
     painter.drawPixmap(start_select_point + QPoint(offX, 0), m_startSelectGraphics);
+    painter.restore();
 
     if( m_settings.iShowFPS )
         {
@@ -256,8 +263,9 @@ bool gpsp4Qt::event(QEvent *event)
                 QTouchEvent::TouchPoint tp = touchPoints[i];
                 if ( tp.state() == Qt::TouchPointPressed || tp.state() == Qt::TouchPointMoved || tp.state() == Qt::TouchPointStationary)
                 {
-                    const int tx = (int) tp.screenPos().x();
-                    int ty = (int) tp.screenPos().y();
+                    const qreal scale = m_touchScale / 100.0;
+                    const int tx = qRound(width() / 2.0 + (tp.screenPos().x() - width() / 2.0) / scale);
+                    int ty = qRound(height() / 2.0 + (tp.screenPos().y() - height() / 2.0) / scale);
                     // items in the lower half are anchored to the bottom edge
                     if ( ty >= height() / 2 )
                         ty -= offY;
@@ -465,6 +473,7 @@ void gpsp4Qt::updateSettings( TGPSPSettings antSettings )
 {
     __DEBUG_IN
     m_settings = antSettings;
+    m_touchScale = qBound(70, antSettings.iTouchScale, 130);
     m_dpad->setDpadMode( antSettings.iDpadSettings );
     m_rightButtons->setButtonSettings( antSettings.iButtonSettings );
     m_adaptation->updateSettings( antSettings );
