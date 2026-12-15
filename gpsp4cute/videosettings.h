@@ -28,17 +28,19 @@ class videosettings : public QWidget
     Q_OBJECT
 
 public:
-    videosettings( bool showFps, int stretch, int framebufferScale, QWidget *parent = 0);
+    videosettings( bool showFps, int stretch, int framebufferScale, int imageFilter, QWidget *parent = 0);
     ~videosettings();
     
 public slots:
     void showFPSChecked( int state );
     void stretchIndexChecked( int state );
     void framebufferScaleChanged( int state );
+    void imageFilterChanged( int state );
  signals:
     void showFPS( bool showFPS );
     void stretch( int stretch );
     void framebufferScale( int scale );
+    void imageFilter( int filter );
 private:
     Ui::videosettingsClass ui;
 };
