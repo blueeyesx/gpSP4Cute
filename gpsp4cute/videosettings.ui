@@ -38,7 +38,7 @@
    <item>
     <layout class="QHBoxLayout" name="imageFilterLayout">
      <item><widget class="QLabel" name="imageFilterLabel"><property name="minimumSize"><size><width>205</width><height>42</height></size></property><property name="text"><string>Image Filter</string></property></widget></item>
-     <item><widget class="QComboBox" name="imageFilter"><property name="minimumSize"><size><width>350</width><height>42</height></size></property><item><property name="text"><string>None</string></property></item><item><property name="text"><string>HQ2x (Smooth)</string></property></item><item><property name="text"><string>HQ4x (Smooth)</string></property></item></widget></item>
+     <item><widget class="QComboBox" name="imageFilter"><property name="minimumSize"><size><width>350</width><height>42</height></size></property><item><property name="text"><string>None</string></property></item><item><property name="text"><string>Nearest Neighbor</string></property></item><item><property name="text"><string>HQ2x (Smooth)</string></property></item><item><property name="text"><string>HQ4x (Smooth)</string></property></item></widget></item>
     </layout>
    </item>
    <item>
