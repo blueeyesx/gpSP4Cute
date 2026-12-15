@@ -15,7 +15,7 @@ controlsettings::controlsettings(int dpadSettings, int hiddenABButtons, int touc
     ui.setupUi(this);
     ui.dpadSettings->setCurrentIndex(dpadSettings);
     Q_UNUSED(hiddenABButtons);
-    ui.touchScale->setValue(touchScale);
+    Q_UNUSED(touchScale);
     ui.overlayTransparency->setValue(qBound(0, buttonOpacity, 4));
 
     connect(ui.keyconfigButton, SIGNAL(clicked()), this, SLOT(keyConfig()));
