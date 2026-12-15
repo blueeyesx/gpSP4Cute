@@ -101,7 +101,7 @@ preREL:
 preALL:
   CFLAGS += $(COMPFLAGS) $(UNICODE_MACRO) $(TARGET_MACRO) $(SYMBIAN_MACRO) \
 	$(EXE_MACRO) $(addprefix -D ,$(PRJ_MACRO)) \
-	-D__PRODUCT_INCLUDE__=$(OS_HRH) -I $(SRC_PATH) -I $(VARIANT) \
+	-D__PRODUCT_INCLUDE__=\"$(OS_HRH)\" -I $(SRC_PATH) -I $(VARIANT) \
 	$(addprefix -I ,$(USERINCLUDE)) $(addprefix -I ,$(SYSINCLUDE)) \
 	-I $(CC_INSTALL_PATH)/lib/gcc/arm-none-symbianelf/4.4.1/include
   CXXFLAGS = $(CFLAGS) -Wno-ctor-dtor-privacy -x c++ $(CPP_MACRO)
