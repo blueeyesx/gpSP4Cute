@@ -105,6 +105,7 @@ EmuSettings::EmuSettings(QWidget *parent)
         connect( keysettings, SIGNAL(dpadSettings(int)), this, SLOT( DPadSettings(int) ));
         connect( keysettings, SIGNAL(buttonSettings(int)), this, SLOT( ButtonSettings(int) ));
         connect( keysettings, SIGNAL(touchScale(int)), this, SLOT( TouchScale(int) ));
+        connect( keysettings, SIGNAL(startTouchLayoutEdit()), this, SLOT(startTouchLayoutEdit()));
 
 	romloaded = false;
 	settingsChanged = false;
@@ -232,6 +233,12 @@ void EmuSettings::TouchScale( int scale )
 {
     settingsChanged = true;
     gpspsettings.iTouchScale = scale;
+}
+
+void EmuSettings::startTouchLayoutEdit()
+{
+    savecurrentSettings();
+    emit editTouchLayoutRequested();
 }
 
 
