@@ -32,6 +32,7 @@ controlsettings::controlsettings( int dpadSettings, int hiddenABButtons, int tou
     connect(ui.dpadSettings, SIGNAL(currentIndexChanged(int)), this, SLOT(setDPadSettings(int)));
     connect(ui.buttonSettings, SIGNAL(currentIndexChanged(int)), this, SLOT(setButtonSettings(int)));
     connect(ui.touchScale, SIGNAL(valueChanged(int)), this, SLOT(setTouchScale(int)));
+    connect(ui.editTouchLayoutButton, SIGNAL(clicked()), this, SLOT(editTouchLayout()));
 }
 
 controlsettings::~controlsettings()
@@ -57,4 +58,9 @@ void controlsettings::setButtonSettings( int settings )
 void controlsettings::setTouchScale( int scale )
 {
     emit( touchScale( scale ));
+}
+
+void controlsettings::editTouchLayout()
+{
+    emit startTouchLayoutEdit();
 }
