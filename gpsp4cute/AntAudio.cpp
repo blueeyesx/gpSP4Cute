@@ -32,7 +32,7 @@ _LIT( KTESTDATA, "c:\\Data\\test_data\\testdata.dat");
 
 
 CAntAudio::CAntAudio():
-    iRate(KSampleRate),iStereo(KStereo),iPcmFrames(KFramesize)
+    iRate(KSampleRate),iStereo(KStereo),iPcmFrames(KFramesize),iVolume(4),iOutputOpen(EFalse)
 {
     for (TInt i=0 ; i<KSoundBuffers ; i++)
     {
@@ -115,9 +115,25 @@ void CAntAudio::setVolume( TInt aVolume )
     __DEBUG_OUT
 }
 
+void CAntAudio::adjustVolume( TInt aDelta )
+{
+    iVolume += aDelta;
+    if (iVolume < 0)
+        iVolume = 0;
+    else if (iVolume > 10)
+        iVolume = 10;
+
+    if (iOutputOpen && iMdaAudioOutputStream)
+    {
+        TInt maxVolume = iMdaAudioOutputStream->MaxVolume();
+        iMdaAudioOutputStream->SetVolume((maxVolume * iVolume) / 10);
+    }
+}
+
 void CAntAudio::Reset()
 {
     __DEBUG_IN
+    iOutputOpen = EFalse;
     iMdaAudioOutputStream->Open(&iMdaAudioDataSettings);
 
     iWait->Start();
@@ -172,8 +188,11 @@ void CAntAudio::MaoscOpenComplete(TInt aError)
 {   __DEBUG_IN
             if (aError==KErrNone)
     {
+        iOutputOpen = ETrue;
 	//iMdaAudioOutputStream->SetPriority(EPriorityMuchMore, EMdaPriorityPreferenceNone);
     }
+    if (aError != KErrNone)
+        iOutputOpen = EFalse;
     if( aError == KErrServerBusy )
     {
     	//iMdaAudioOutputStream->Open(&iMdaAudioDataSettings);
