@@ -22,6 +22,7 @@
 #define CONTROLSETTINGS_H
 
 #include <QtGui/QWidget>
+#include <QtGui/QMessageBox>
 #include "ui_controlsettings.h"
 
 class controlsettings : public QWidget
@@ -38,12 +39,14 @@ public slots:
      void setButtonSettings( int settings );
      void setTouchScale( int scale );
      void editTouchLayout();
+     void resetTouchLayout();
 signals:
      void runkeyconfig();
      void dpadSettings(int settings);
      void buttonSettings( int settings );
      void touchScale( int scale );
      void startTouchLayoutEdit();
+     void resetTouchLayoutRequested();
 
 private:
     Ui::controlsettingsClass ui;
