@@ -67,6 +67,7 @@ public slots:
     void startTouchLayoutEdit();
     void showFPS( bool showFPS );
     void stretch( int stretch );
+    void framebufferScale( int scale );
     void buttonOpacity( int opacity );
     void keyconfigDone();
     void exit();
