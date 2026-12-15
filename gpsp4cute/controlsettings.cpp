@@ -20,16 +20,18 @@
 
 #include "controlsettings.h"
 
-controlsettings::controlsettings( int dpadSettings, int hiddenABButtons, QWidget *parent)
+controlsettings::controlsettings( int dpadSettings, int hiddenABButtons, int touchScale, QWidget *parent)
     : QWidget(parent)
 {
     ui.setupUi(this);
     ui.dpadSettings->setCurrentIndex( dpadSettings );
     ui.buttonSettings->setCurrentIndex( hiddenABButtons );
+    ui.touchScale->setValue( touchScale );
 
     connect(ui.keyconfigButton, SIGNAL(clicked()), this, SLOT(keyConfig()));
     connect(ui.dpadSettings, SIGNAL(currentIndexChanged(int)), this, SLOT(setDPadSettings(int)));
     connect(ui.buttonSettings, SIGNAL(currentIndexChanged(int)), this, SLOT(setButtonSettings(int)));
+    connect(ui.touchScale, SIGNAL(valueChanged(int)), this, SLOT(setTouchScale(int)));
 }
 
 controlsettings::~controlsettings()
@@ -50,4 +52,9 @@ void controlsettings::setDPadSettings( int settings )
 void controlsettings::setButtonSettings( int settings )
 {
     emit( buttonSettings( settings ));
+}
+
+void controlsettings::setTouchScale( int scale )
+{
+    emit( touchScale( scale ));
 }
