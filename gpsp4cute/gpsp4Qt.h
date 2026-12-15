@@ -132,6 +132,7 @@ private:
 
     //drawing
     QImage* m_buf;
+    QImage m_filteredBuf;
     QPixmap m_dpadGraphics;
     QPixmap m_buttonsGraphics;
     QPixmap m_aGraphics;
