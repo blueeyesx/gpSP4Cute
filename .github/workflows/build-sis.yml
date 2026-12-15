@@ -77,6 +77,14 @@ jobs:
         working-directory: gpsp4cute
         run: |
           $ErrorActionPreference = "Stop"
+          # This qmake looks for its mkspecs in <EPOCROOT>/epoc32/tools/qt, but the
+          # extracted SDK keeps them in the cache root next to bin/ and include/.
+          $qmakeExe = (Get-Command qmake.exe).Source
+          $cache = Split-Path (Split-Path $qmakeExe)
+          $link = Join-Path $cache "epoc32\tools\qt"
+          if (-not (Test-Path $link)) { New-Item -ItemType Junction -Path $link -Target $cache | Out-Null }
+          qmake -query | Write-Host
+          $global:LASTEXITCODE = 0
           qmake -spec symbian-abld gpsp4cute.pro
           if ($LASTEXITCODE -ne 0) { throw "qmake failed" }
           make release-gcce
