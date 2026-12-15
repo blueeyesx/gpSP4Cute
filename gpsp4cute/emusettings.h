@@ -63,6 +63,7 @@ public slots:
     void keyConfig();
     void DPadSettings( int settings );
     void ButtonSettings( int settings );
+    void TouchScale( int scale );
     void showFPS( bool showFPS );
     void stretch( int stretch );
     void buttonOpacity( int opacity );
