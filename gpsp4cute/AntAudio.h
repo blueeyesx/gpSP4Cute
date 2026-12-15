@@ -77,6 +77,7 @@ protected:
 	RArray<TInt> 			iEmptyBufQ;
 	TInt					iFrameCount;
 	TInt					iVolume;
+	TBool					iOutputOpen;
 #ifdef OUTPUT_TO_FILE	
 	RFile					iFile;
 	RFs						iFs;
