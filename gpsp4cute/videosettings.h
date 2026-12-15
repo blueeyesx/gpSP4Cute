@@ -28,17 +28,15 @@ class videosettings : public QWidget
     Q_OBJECT
 
 public:
-    videosettings( bool showFps, int buttonOpacity, int stretch, QWidget *parent = 0);
+    videosettings( bool showFps, int stretch, QWidget *parent = 0);
     ~videosettings();
     
 public slots:
     void showFPSChecked( int state );
     void stretchIndexChecked( int state );
-    void setOpacity(int slider);
  signals:
     void showFPS( bool showFPS );
     void stretch( int stretch );
-    void buttonOpacity( int buttonOpacity );
 private:
     Ui::videosettingsClass ui;
 };
