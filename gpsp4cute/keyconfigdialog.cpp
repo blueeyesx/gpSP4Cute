@@ -92,4 +92,4 @@ void keyconfigdialog::updateText()
         }
     ui.keyLabel->setText(QString("Press the %1 key\\nor choose Skip to leave it unassigned.")
                          .arg(QString::fromLatin1(names[round])));
-}}
+}
