@@ -66,7 +66,7 @@ EmuSettings::EmuSettings(QWidget *parent)
 	fileview->setGeometry(QRect(0, 0, 640, 150));
 	fileview->hide();
 		
-        keysettings =new controlsettings( gpspsettings.iDpadSettings,  gpspsettings.iButtonSettings, gpspsettings.iTouchScale, this );
+        keysettings =new controlsettings( gpspsettings.iDpadSettings, gpspsettings.iButtonSettings, gpspsettings.iTouchScale, gpspsettings.iButtonOpacity, this );
 	// Keep the controls settings panel just above the Save/Load State area.
 	keysettings->setGeometry(QRect(0, 5, 640, 245));
 	keysettings->hide();
@@ -106,6 +106,7 @@ EmuSettings::EmuSettings(QWidget *parent)
         connect( keysettings, SIGNAL(dpadSettings(int)), this, SLOT( DPadSettings(int) ));
         connect( keysettings, SIGNAL(buttonSettings(int)), this, SLOT( ButtonSettings(int) ));
         connect( keysettings, SIGNAL(touchScale(int)), this, SLOT( TouchScale(int) ));
+        connect( keysettings, SIGNAL(overlayTransparency(int)), this, SLOT(buttonOpacity(int)));
         connect( keysettings, SIGNAL(startTouchLayoutEdit()), this, SLOT(startTouchLayoutEdit()));
         connect( keysettings, SIGNAL(resetTouchLayoutRequested()), this, SIGNAL(resetTouchLayoutRequested()));
 
