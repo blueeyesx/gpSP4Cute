@@ -20,6 +20,9 @@
 #include "gpsp4Qt.h"
 #ifdef Q_OS_SYMBIAN
 #include <e32keys.h>
+#include <remconcoreapitargetobserver.h>
+#include <remconcoreapitarget.h>
+#include <remconinterfaceselector.h>
 #endif
 #include "gpspadaptation.h"
 
@@ -73,6 +76,58 @@ static bool defaultScanMatch(int slot, quint32 scan)
     return false;
 }
 
+#ifdef Q_OS_SYMBIAN
+// Volume keys on Symbian are routed through RemCon and usually never arrive
+// as QWidget QKeyEvents. Register an application-side RemCon target instead.
+class CVolumeKeyTarget : public QObject, public MRemConCoreApiTargetObserver
+{
+public:
+    static CVolumeKeyTarget* NewL(CAntAudio* aAudio)
+    {
+        CVolumeKeyTarget* self = new (ELeave) CVolumeKeyTarget(aAudio);
+        CleanupStack::PushL(self);
+        self->ConstructL();
+        CleanupStack::Pop(self);
+        return self;
+    }
+
+    ~CVolumeKeyTarget()
+    {
+        delete iCoreTarget;
+        delete iInterfaceSelector;
+    }
+
+    void MrccatoCommand(TRemConCoreApiOperationId aOperationId,
+                        TRemConCoreApiButtonAction aButtonAct)
+    {
+        if (aButtonAct != ERemConCoreApiButtonPress || !iAudio)
+            return;
+        if (aOperationId == ERemConCoreApiVolumeUp)
+            iAudio->adjustVolume(1);
+        else if (aOperationId == ERemConCoreApiVolumeDown)
+            iAudio->adjustVolume(-1);
+    }
+
+private:
+    CVolumeKeyTarget(CAntAudio* aAudio)
+        : iAudio(aAudio), iInterfaceSelector(NULL), iCoreTarget(NULL)
+    {
+    }
+
+    void ConstructL()
+    {
+        iInterfaceSelector = CRemConInterfaceSelector::NewL();
+        iCoreTarget = CRemConCoreApiTarget::NewL(*iInterfaceSelector, *this);
+        iInterfaceSelector->OpenTargetL();
+    }
+
+private:
+    CAntAudio* iAudio; // not owned
+    CRemConInterfaceSelector* iInterfaceSelector;
+    CRemConCoreApiTarget* iCoreTarget;
+};
+#endif
+
 MEmulatorAdaptation* g_adaption;
 
 //gpsp general includes for the blit
@@ -81,7 +136,7 @@ MEmulatorAdaptation* g_adaption;
 extern u16* g_screenptr;
 
 gpsp4Qt::gpsp4Qt(QWidget *parent)
-    : QWidget(parent), m_buf(NULL), m_softKeys(0), m_hardKeys(0), m_errorDialog(NULL), m_inMenu(false), m_layoutEditMode(false), m_dragTouchIndex(-1)
+    : QWidget(parent), m_buf(NULL), m_volumeKeyTarget(NULL), m_softKeys(0), m_hardKeys(0), m_errorDialog(NULL), m_inMenu(false), m_layoutEditMode(false), m_dragTouchIndex(-1)
 {
     // sane defaults until the real settings arrive from the menu
     m_settings.iVersion = 0;
@@ -148,6 +203,12 @@ gpsp4Qt::gpsp4Qt(QWidget *parent)
     m_rightButtons = new rightbuttonwidget( this );
 
     m_audio = new CAntAudio();
+#ifdef Q_OS_SYMBIAN
+    // Symbian's volume rocker is delivered by RemCon, not QWidget key events.
+    TRAPD(remConError, m_volumeKeyTarget = CVolumeKeyTarget::NewL(m_audio));
+    if (remConError != KErrNone)
+        m_volumeKeyTarget = NULL;
+#endif
     
     m_adaptation = new gpspadaptation( this, m_audio );
     
@@ -172,6 +233,10 @@ gpsp4Qt::gpsp4Qt(QWidget *parent)
 
 gpsp4Qt::~gpsp4Qt()
 {
+#ifdef Q_OS_SYMBIAN
+    delete m_volumeKeyTarget;
+    m_volumeKeyTarget = NULL;
+#endif
     delete m_dpad;
 }
 
