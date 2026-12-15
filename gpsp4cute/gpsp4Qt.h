@@ -51,6 +51,9 @@
 #include "rightbuttonwidget.h"
 
 class gpspadaptation;
+#ifdef Q_OS_SYMBIAN
+class CVolumeKeyTarget;
+#endif
 
 /* This class is the UI controller in the UI thread side
  * it's only purpose is to keep things in order in the UI
@@ -119,6 +122,9 @@ private:
 
 private:
     CAntAudio* m_audio;
+#ifdef Q_OS_SYMBIAN
+    CVolumeKeyTarget* m_volumeKeyTarget;
+#endif
     TGPSPSettings m_settings;
     QRemoteControlKeys* m_remotecontrol;
     DPadWidget* m_dpad;
