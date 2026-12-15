@@ -190,6 +190,22 @@ void gpsp4Qt::render()
     __DEBUG1("creating buffer")
     m_buf = new QImage( (uchar*)g_screenptr, GBA_SCREEN_WIDTH, GBA_SCREEN_HEIGHT, GBA_BYTES_PER_LINE, QImage::Format_RGB16);
 
+    // Keep image filtering independent from the display-size setting.
+    // Build the enlarged source image once per emulated frame, not on every
+    // paint event, to avoid repeatedly spending CPU time on the Nokia E6.
+    if (m_settings.iImageFilter == 1)
+        m_filteredBuf = m_buf->scaled(GBA_SCREEN_WIDTH * 2,
+                                      GBA_SCREEN_HEIGHT * 2,
+                                      Qt::IgnoreAspectRatio,
+                                      Qt::SmoothTransformation);
+    else if (m_settings.iImageFilter == 2)
+        m_filteredBuf = m_buf->scaled(GBA_SCREEN_WIDTH * 4,
+                                      GBA_SCREEN_HEIGHT * 4,
+                                      Qt::IgnoreAspectRatio,
+                                      Qt::SmoothTransformation);
+    else
+        m_filteredBuf = QImage();
+
     if ( m_buttonOpacity != m_settings.iButtonOpacity )
     {
         m_buttonOpacity = m_settings.iButtonOpacity;
@@ -245,7 +261,10 @@ void gpsp4Qt::paintEvent(QPaintEvent *)
 
     if (m_buf != NULL)
         {
-        painter.drawImage(gameRect(), *m_buf);
+        if (!m_filteredBuf.isNull())
+            painter.drawImage(gameRect(), m_filteredBuf);
+        else
+            painter.drawImage(gameRect(), *m_buf);
         }
 
     //Draw pad
