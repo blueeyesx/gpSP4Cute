@@ -68,6 +68,7 @@ public slots:
     void showFPS( bool showFPS );
     void stretch( int stretch );
     void framebufferScale( int scale );
+    void imageFilter( int filter );
     void buttonOpacity( int opacity );
     void keyconfigDone();
     void exit();
