@@ -2,6 +2,7 @@
 #include "filter.h"
 #include "types.h"
 #include "xbrz.h"
+#include <string.h>
 
 extern void hq2x32(const u8 *, const u32, const u8 *, const u32, const int, const int);
 extern int Init_2xSaI(u32, u32);
