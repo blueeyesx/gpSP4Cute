@@ -84,6 +84,21 @@ jobs:
           $link = Join-Path $cache "epoc32\tools\qt"
           if (-not (Test-Path $link)) { New-Item -ItemType Junction -Path $link -Target $cache | Out-Null }
           qmake -query | Write-Host
+          # Qt headers: qmake expects them in epoc32\include\mw, the SDK keeps them in include\
+          $mw = Join-Path $cache "epoc32\include\mw"
+          if (-not (Test-Path $mw)) { New-Item -ItemType Junction -Path $mw -Target (Join-Path $cache "include") | Out-Null }
+          # Qt tools: qmake calls moc/uic/rcc from epoc32\tools, the SDK keeps them in bin\
+          $tools = Join-Path $cache "epoc32\tools"
+          Write-Host "--- cache\bin:"
+          Get-ChildItem (Join-Path $cache "bin") -File | Select-Object -ExpandProperty Name | Write-Host
+          foreach ($t in "moc.exe","uic.exe","rcc.exe","lrelease.exe") {
+            if (-not (Test-Path (Join-Path $tools $t))) {
+              $src = Join-Path $cache "bin\$t"
+              if (Test-Path $src) { Copy-Item $src $tools -Force; Write-Host "copied $t to epoc32\tools" }
+              else { Write-Host "WARNING: $t not found in cache\bin" }
+            }
+          }
+          if (-not (Test-Path (Join-Path $mw "QtGui\QWidget"))) { Write-Host "WARNING: Qt headers not found under $mw" ; Get-ChildItem (Join-Path $cache "include") | Select-Object -First 30 -ExpandProperty Name | Write-Host }
           # bldmake wants the Symbian SDK's own cpp.exe (in ...\gcc\bin) first in PATH,
           # not the MinGW one that ships with the runner.
           $cpp = Get-ChildItem (Join-Path $cache "epoc32\gcc") -Recurse -File -Filter cpp.exe -ErrorAction SilentlyContinue |
@@ -99,6 +114,9 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw "qmake failed" }
           make release-gcce
           if ($LASTEXITCODE -ne 0) { throw "make release-gcce failed" }
+          # abld does not always return an error code, so check the result itself
+          $exe = Join-Path $env:SYMBIAN_SDK_PATH "epoc32/release/gcce/urel/gpsp.exe"
+          if (-not (Test-Path $exe)) { throw "gpsp.exe was not built, see the compiler errors above" }
 
       - name: Package SIS
         working-directory: gpsp4cute
