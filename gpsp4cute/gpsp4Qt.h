@@ -39,6 +39,7 @@
 #include <QTouchEvent>
 #include <QApplication>
 #include <QTimer>
+#include <QMouseEvent>
 
 #include "dpadwidget.h" 
 #include "gpspSettings.h"
@@ -101,6 +102,7 @@ signals:
 public slots:
     void showAntSnesMenu();
     void updateSettings( TGPSPSettings );
+    void beginTouchLayoutEdit();
     void showErrorNote( QString message );
     void errorNoteDismissed();
     		
@@ -140,6 +142,12 @@ private:
     int m_screenHeight;
     bool m_inMenu;
     int m_touchScale;
+    QPoint m_touchPositions[6];
+    bool m_layoutEditMode;
+    int m_dragTouchIndex;
+    QPoint m_lastDragPoint;
+    QRect touchItemRect(int index) const;
+    void saveTouchLayout();
 };
 
 #endif // GPSP4QT_H
