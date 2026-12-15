@@ -75,6 +75,81 @@ QImage xbrzPixelArt(const QImage &input, int factor)
     return output;
 }
 
+// Reuse the RGB32 source and scaled output allocations between xBRZ
+// refreshes. The E6 has limited memory bandwidth and heap capacity; keeping
+// these fixed-size buffers avoids allocating two large QImages every update.
+void xbrzPixelArtReusable(const QImage &input, int factor,
+                          QImage &sourceBuffer, QImage &outputBuffer)
+{
+    if (input.isNull() || (factor != 2 && factor != 3))
+        return;
+
+    const int w = input.width();
+    const int h = input.height();
+    if (w < 1 || h < 1)
+        return;
+
+    if (sourceBuffer.width() != w || sourceBuffer.height() != h ||
+        sourceBuffer.format() != QImage::Format_RGB32) {
+        sourceBuffer = QImage(w, h, QImage::Format_RGB32);
+    }
+    if (sourceBuffer.isNull())
+        return;
+
+    // The emulator framebuffer is RGB565. Expand it directly into the
+    // persistent RGB32 buffer, matching Qt's RGB16-to-RGB32 conversion.
+    if (input.format() == QImage::Format_RGB16) {
+        for (int y = 0; y < h; ++y) {
+            const quint16 *srcLine =
+                    reinterpret_cast<const quint16 *>(input.constScanLine(y));
+            quint32 *dstLine =
+                    reinterpret_cast<quint32 *>(sourceBuffer.scanLine(y));
+            for (int x = 0; x < w; ++x) {
+                const quint16 pixel = srcLine[x];
+                const int red = (pixel >> 11) & 0x1f;
+                const int green = (pixel >> 5) & 0x3f;
+                const int blue = pixel & 0x1f;
+                dstLine[x] = qRgb((red << 3) | (red >> 2),
+                                  (green << 2) | (green >> 4),
+                                  (blue << 3) | (blue >> 2));
+            }
+        }
+    } else {
+        const QImage converted = input.convertToFormat(QImage::Format_RGB32);
+        if (converted.isNull())
+            return;
+        for (int y = 0; y < h; ++y)
+            memcpy(sourceBuffer.scanLine(y), converted.constScanLine(y), w * 4);
+    }
+
+    const int outWidth = w * factor;
+    const int outHeight = h * factor;
+    if (outputBuffer.width() != outWidth ||
+        outputBuffer.height() != outHeight ||
+        outputBuffer.format() != QImage::Format_RGB32) {
+        outputBuffer = QImage(outWidth, outHeight, QImage::Format_RGB32);
+    }
+    if (outputBuffer.isNull())
+        return;
+
+    SSurface src;
+    src.Surface = sourceBuffer.bits();
+    src.Pitch = sourceBuffer.bytesPerLine();
+    src.Width = w;
+    src.Height = h;
+
+    SSurface dst;
+    dst.Surface = outputBuffer.bits();
+    dst.Pitch = outputBuffer.bytesPerLine();
+    dst.Width = outWidth;
+    dst.Height = outHeight;
+
+    if (factor == 2)
+        Render2xBRZ(src, dst);
+    else
+        Render3xBRZ(src, dst);
+}
+
 QImage super2xSaI(const QImage &input)
 {
     const QImage source=rgb32Source(input);
