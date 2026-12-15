@@ -280,9 +280,9 @@ void gpsp4Qt::render()
         else if (m_settings.iImageFilter == 6)
             m_filteredBuf = hq2xOriginal(*m_buf);
         else if (m_settings.iImageFilter == 7)
-            m_filteredBuf = xbrzPixelArt(*m_buf, 3);
+            xbrzPixelArtReusable(*m_buf, 3, m_xbrzSourceBuf, m_filteredBuf);
         else if (m_settings.iImageFilter == 8)
-            m_filteredBuf = xbrzPixelArt(*m_buf, 2);
+            xbrzPixelArtReusable(*m_buf, 2, m_xbrzSourceBuf, m_filteredBuf);
         else if (m_settings.iImageFilter == 9)
             m_filteredBuf = super2xSaI(*m_buf);
         else
