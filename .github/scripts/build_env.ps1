@@ -21,6 +21,7 @@ function Extract-Archive($archive, $dest) {
 
 # 1) only the archives of the Symbian^1 / Qt 4.7.3 / abld toolchain, in install order
 $wanted = @(
+  "05_gcce4.7z",                            # GCCE 4.4.1 (CodeSourcery) matching this SDK
   "11_cache_symbian.7z",                    # Symbian^1 (S60 5th) epoc32
   "16_cache_qt473_symbian.7z",              # Qt 4.7.3 for Symbian
   "10_cache_qt473_symbian1_patch.7z",       # Qt 4.7.3 patch for Symbian^1
@@ -55,10 +56,11 @@ $qmake   = Find-First "qmake.exe"
 $makesis = Find-First "makesis.exe"
 $make    = Find-First "make.exe"
 $perl    = Find-First "perl.exe"
-foreach ($p in @(@("epoc32",$epoc),@("qmake",$qmake),@("makesis",$makesis),@("make",$make),@("perl",$perl))) {
+$gcce    = Find-First "arm-none-symbianelf-g++.exe"
+foreach ($p in @(@("epoc32",$epoc),@("qmake",$qmake),@("makesis",$makesis),@("make",$make),@("perl",$perl),@("gcce",$gcce))) {
   Log ("{0,-8} {1}" -f $p[0], $(if ($p[1]) { $p[1].FullName } else { "NOT FOUND" }))
 }
-$missing = @(); foreach ($p in @(@("epoc32",$epoc),@("qmake",$qmake),@("makesis",$makesis),@("make",$make),@("perl",$perl))) { if (-not $p[1]) { $missing += $p[0] } }
+$missing = @(); foreach ($p in @(@("epoc32",$epoc),@("qmake",$qmake),@("makesis",$makesis),@("make",$make),@("perl",$perl),@("gcce",$gcce))) { if (-not $p[1]) { $missing += $p[0] } }
 if ($missing) { throw "Missing in extracted SDK: $($missing -join ', ')" }
 
 # extra facts for debugging the next steps
@@ -73,10 +75,14 @@ Get-ChildItem $sdk -Recurse -File -Filter "GCCE.mk" -ErrorAction SilentlyContinu
 # 3) environment for the following steps
 $epocRootFull = $epoc.Parent.FullName.TrimEnd('\') + "\"
 $epocRoot = $epocRootFull.Substring(2)            # drop "D:" -> \QtSDK\Symbian\cache\
-$bins = @($qmake.DirectoryName, $makesis.DirectoryName, $make.DirectoryName, (Join-Path $epoc.FullName "tools"), $perl.DirectoryName)
+$bins = @($gcce.DirectoryName, $qmake.DirectoryName, $makesis.DirectoryName, $make.DirectoryName, (Join-Path $epoc.FullName "tools"), $perl.DirectoryName)
 $bins | ForEach-Object { $_ | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append }
 "EPOCROOT=$epocRoot" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
 "SYMBIAN_SDK_PATH=$($epocRootFull -replace '\\','/')" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+"CC_INSTALL_PATH=$($gcce.Directory.Parent.FullName -replace '\\','/')" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+Log "CC_INSTALL_PATH=$($gcce.Directory.Parent.FullName)"
+& $gcce.FullName --version 2>&1 | Select-Object -First 1 | ForEach-Object { Log "gcc: $_" }
+$global:LASTEXITCODE = 0
 Log "EPOCROOT=$epocRoot"
 $global:LASTEXITCODE = 0
 exit 0
