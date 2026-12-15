@@ -139,6 +139,7 @@ private:
     int m_stretch;
     int m_screenHeight;
     bool m_inMenu;
+    int m_touchScale;
 };
 
 #endif // GPSP4QT_H
