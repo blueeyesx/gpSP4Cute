@@ -287,10 +287,13 @@ void gpsp4Qt::render()
         else if (m_settings.iImageFilter == 9)
             m_filteredBuf = super2xSaI(*m_buf);
         else if (m_settings.iImageFilter == 10)
-            m_filteredBuf = fsr1CpuUpscale(*m_buf,
-                                           GBA_SCREEN_WIDTH * 2,
-                                           GBA_SCREEN_HEIGHT * 2,
-                                           0.2f);
+            fsr1CpuUpscaleReusable(*m_buf,
+                                   GBA_SCREEN_WIDTH * 2,
+                                   GBA_SCREEN_HEIGHT * 2,
+                                   0.2f,
+                                   m_fsrSourceBuf,
+                                   m_fsrEasuBuf,
+                                   m_filteredBuf);
         else
             m_filteredBuf = QImage();
     }
