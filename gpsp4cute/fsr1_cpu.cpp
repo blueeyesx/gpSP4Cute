@@ -1,3 +1,8 @@
+/*
+ * Scalar CPU adaptation of AMD FidelityFX Super Resolution 1.0 EASU + RCAS.
+ * Algorithm reference: FidelityFX-FSR 1.0.2, Copyright (c) 2021 AMD.
+ * Distributed under the MIT license; see FSR-LICENSE.txt.
+ */
 #include "fsr1_cpu.h"
 
 #include <QtGlobal>
