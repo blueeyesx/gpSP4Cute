@@ -19,6 +19,7 @@
 
 #include "gpsp4Qt.h"
 #include "imagefilters.h"
+#include "fsr1_cpu.h"
 #ifdef Q_OS_SYMBIAN
 #include <e32keys.h>
 #endif
@@ -285,6 +286,11 @@ void gpsp4Qt::render()
             xbrzPixelArtReusable(*m_buf, 2, m_xbrzSourceBuf, m_filteredBuf);
         else if (m_settings.iImageFilter == 9)
             m_filteredBuf = super2xSaI(*m_buf);
+        else if (m_settings.iImageFilter == 10)
+            m_filteredBuf = fsr1CpuUpscale(*m_buf,
+                                           GBA_SCREEN_WIDTH * 2,
+                                           GBA_SCREEN_HEIGHT * 2,
+                                           0.2f);
         else
             m_filteredBuf = QImage();
     }
