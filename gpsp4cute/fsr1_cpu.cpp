@@ -7,6 +7,7 @@
 
 #include <QtGlobal>
 #include <math.h>
+#include <string.h>
 
 namespace {
 
@@ -181,10 +182,12 @@ static inline float rcasChannel(float center, float north, float west,
     return clamp01((lobe*(north+west+east+south)+center)/(4.0f*lobe+1.0f));
 }
 
-static QImage rcas(const QImage &input, float sharpness)
+static void rcas(const QImage &input, QImage &output, float sharpness)
 {
-    QImage output(input.size(),QImage::Format_RGB32);
-    if(output.isNull()) return QImage();
+    if(output.width()!=input.width() || output.height()!=input.height() ||
+       output.format()!=QImage::Format_RGB32)
+        output=QImage(input.width(),input.height(),QImage::Format_RGB32);
+    if(output.isNull()) return;
     for(int y=0;y<input.height();++y) {
         QRgb *dst=reinterpret_cast<QRgb *>(output.scanLine(y));
         for(int x=0;x<input.width();++x) {
@@ -198,27 +201,56 @@ static QImage rcas(const QImage &input, float sharpness)
                         (int)(bl*255.0f+0.5f));
         }
     }
-    return output;
 }
 
 } // namespace
 
-QImage fsr1CpuUpscale(const QImage &input, int outputWidth,
-                      int outputHeight, float sharpness)
+void fsr1CpuUpscaleReusable(const QImage &input, int outputWidth,
+                            int outputHeight, float sharpness,
+                            QImage &sourceBuffer, QImage &easuBuffer,
+                            QImage &outputBuffer)
 {
     if(input.isNull() || outputWidth<1 || outputHeight<1 ||
-       outputWidth>input.width()*4 || outputHeight>input.height()*4)
-        return QImage();
+       outputWidth>input.width()*4 || outputHeight>input.height()*4) {
+        outputBuffer=QImage();
+        return;
+    }
 
-    const QImage src=input.convertToFormat(QImage::Format_RGB32);
-    if(src.isNull()) return QImage();
-    QImage easu(outputWidth,outputHeight,QImage::Format_RGB32);
-    if(easu.isNull()) return QImage();
+    if(sourceBuffer.width()!=input.width() ||
+       sourceBuffer.height()!=input.height() ||
+       sourceBuffer.format()!=QImage::Format_RGB32)
+        sourceBuffer=QImage(input.width(),input.height(),QImage::Format_RGB32);
+    if(sourceBuffer.isNull()) { outputBuffer=QImage(); return; }
+
+    // The emulator framebuffer is RGB565; expand directly to the persistent
+    // RGB32 input buffer to avoid a temporary QImage conversion each frame.
+    if(input.format()==QImage::Format_RGB16) {
+        for(int y=0;y<input.height();++y) {
+            const quint16 *srcLine=reinterpret_cast<const quint16 *>(input.constScanLine(y));
+            QRgb *dstLine=reinterpret_cast<QRgb *>(sourceBuffer.scanLine(y));
+            for(int x=0;x<input.width();++x) {
+                const quint16 p=srcLine[x];
+                const int r=(p>>11)&31, g=(p>>5)&63, b=p&31;
+                dstLine[x]=qRgb((r<<3)|(r>>2),(g<<2)|(g>>4),(b<<3)|(b>>2));
+            }
+        }
+    } else {
+        const QImage converted=input.convertToFormat(QImage::Format_RGB32);
+        if(converted.isNull()) { outputBuffer=QImage(); return; }
+        for(int y=0;y<input.height();++y)
+            memcpy(sourceBuffer.scanLine(y),converted.constScanLine(y),
+                   input.width()*4);
+    }
+
+    if(easuBuffer.width()!=outputWidth || easuBuffer.height()!=outputHeight ||
+       easuBuffer.format()!=QImage::Format_RGB32)
+        easuBuffer=QImage(outputWidth,outputHeight,QImage::Format_RGB32);
+    if(easuBuffer.isNull()) { outputBuffer=QImage(); return; }
 
     for(int y=0;y<outputHeight;++y) {
-        QRgb *line=reinterpret_cast<QRgb *>(easu.scanLine(y));
+        QRgb *line=reinterpret_cast<QRgb *>(easuBuffer.scanLine(y));
         for(int x=0;x<outputWidth;++x) {
-            const FsrColor c=easuPixel(src,x,y,outputWidth,outputHeight);
+            const FsrColor c=easuPixel(sourceBuffer,x,y,outputWidth,outputHeight);
             line[x]=qRgb((int)(clamp01(c.r)*255.0f+0.5f),
                          (int)(clamp01(c.g)*255.0f+0.5f),
                          (int)(clamp01(c.b)*255.0f+0.5f));
@@ -226,9 +258,8 @@ QImage fsr1CpuUpscale(const QImage &input, int outputWidth,
     }
 
     // RCAS sharpness is expressed in stops in the official FSR interface.
-    // Default 0.2 stops is deliberately milder than maximum sharpening.
     if(sharpness<0.0f) sharpness=0.0f;
     if(sharpness>2.0f) sharpness=2.0f;
     const float linearSharpness=(float)pow(2.0,-sharpness);
-    return rcas(easu,linearSharpness);
+    rcas(easuBuffer,outputBuffer,linearSharpness);
 }
