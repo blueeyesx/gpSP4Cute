@@ -3,7 +3,7 @@ name: Build gpSP4Cute SIS (Nokia E6 Symbian Anna)
 on:
   workflow_dispatch:
   push:
-    branches: [master, main, 'feature/controls-layout-107']
+    branches: [master, main, 'feature/controls-layout-107', 'feature/fsr1-cpu-experimental']
     paths:
       - "gpsp/**"
       - "gpsp4cute/**"

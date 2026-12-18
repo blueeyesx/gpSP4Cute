@@ -21,6 +21,7 @@ HEADERS += filewidget.h \
     rightbuttonwidget.h \
     AntAudio.h \
     imagefilters.h \
+    fsr1_cpu.h \
     filter.h \
     types.h \
     xbrz.h
@@ -42,6 +43,7 @@ SOURCES += cuteErrorDialog.cpp \
     rightbuttonwidget.cpp \
     AntAudio.cpp \
     imagefilters.cpp \
+    fsr1_cpu.cpp \
     hq2x.cpp \
     2xsai.cpp \
     xbrz.cpp

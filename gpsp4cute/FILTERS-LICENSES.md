@@ -14,3 +14,5 @@ The main project is GPL version 2 or (at your option) any later version.
 
 The Super 2xSaI wrapper adds replicated edge padding before filtering to keep
 its neighborhood sampling inside the allocated source image.
+
+- fsr1_cpu.cpp and fsr1_cpu.h: scalar CPU adaptation of AMD FidelityFX Super Resolution 1.0 EASU + RCAS algorithms, based on FidelityFX-FSR 1.0.2 by AMD. MIT License; see the upstream license at https://github.com/GPUOpen-Effects/FidelityFX-FSR/blob/master/LICENSE.txt. This is a CPU-side adaptation; it does not include the upstream GPU shader portability header.
