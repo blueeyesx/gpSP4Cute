@@ -49,6 +49,55 @@ jobs:
         run: ./.github/scripts/build_env.ps1
 
 
+      - name: Diagnose OpenGL ES SDK support (non-blocking)
+        run: |
+          $ErrorActionPreference = "Continue"
+          $report = Join-Path $env:GITHUB_WORKSPACE "build-env-report.txt"
+          function LogGpu($m) { $m | Tee-Object -FilePath $report -Append | Write-Host }
+          LogGpu ""
+          LogGpu "== OpenGL ES capability diagnostic =="
+          LogGpu "SDK: $env:SYMBIAN_SDK_PATH"
+          $cache = Split-Path (Split-Path (Get-Command qmake.exe).Source)
+          LogGpu "Qt cache root: $cache"
+          LogGpu "--- qmake Qt paths"
+          qmake -query 2>&1 | ForEach-Object { LogGpu $_ }
+          $includeRoots = @(
+            (Join-Path $cache "include"),
+            (Join-Path $env:SYMBIAN_SDK_PATH "epoc32/include"),
+            (Join-Path $env:SYMBIAN_SDK_PATH "epoc32/include/mw")
+          ) | Where-Object { Test-Path $_ }
+          foreach ($h in @("QGLWidget","QGLContext","gl.h","gl2.h","egl.h")) {
+            $found = @()
+            foreach ($root in $includeRoots) {
+              $found += Get-ChildItem $root -Recurse -File -Filter $h -ErrorAction SilentlyContinue |
+                Select-Object -ExpandProperty FullName
+            }
+            if ($found.Count) { LogGpu ("HEADER {0}: {1}" -f $h, ($found -join "; ")) }
+            else { LogGpu ("HEADER {0}: NOT FOUND" -f $h) }
+          }
+          LogGpu "--- candidate import libraries"
+          $libRoot = Join-Path $env:SYMBIAN_SDK_PATH "epoc32/release/armv5/lib"
+          $libNames = @("QtOpenGL","GLES_CM","GLESv2","GLES2","EGL","libGLES_CM","libGLESv2","libEGL")
+          foreach ($name in $libNames) {
+            $matches = @()
+            if (Test-Path $libRoot) {
+              foreach ($ext in @("dso","lib")) {
+                $candidate = Join-Path $libRoot "$name.$ext"
+                if (Test-Path $candidate) { $matches += $candidate }
+              }
+            }
+            if ($matches.Count) { LogGpu ("IMPORT {0}: {1}" -f $name, ($matches -join "; ")) }
+            else { LogGpu ("IMPORT {0}: NOT FOUND" -f $name) }
+          }
+          LogGpu "--- related SDK files (sample)"
+          foreach ($root in $includeRoots) {
+            Get-ChildItem $root -Recurse -File -ErrorAction SilentlyContinue |
+              Where-Object { $_.Name -match '^(gl|egl|QGL|QtOpenGL)' } |
+              Select-Object -First 40 -ExpandProperty FullName |
+              ForEach-Object { LogGpu $_ }
+          }
+          LogGpu "GPU diagnostic completed; CPU build continues regardless of missing GPU components."
+          
       - name: Build gpSP core library (gpsp4symbian.lib)
         working-directory: gpsp/gms
         run: |
