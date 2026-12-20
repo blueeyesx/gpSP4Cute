@@ -28,7 +28,7 @@ class videosettings : public QWidget
     Q_OBJECT
 
 public:
-    videosettings( bool showFps, int stretch, int framebufferScale, int imageFilter, QWidget *parent = 0);
+    videosettings( bool showFps, int stretch, int framebufferScale, int imageFilter, int displayMode, QWidget *parent = 0);
     ~videosettings();
     
 public slots:
@@ -36,11 +36,13 @@ public slots:
     void stretchIndexChecked( int state );
     void framebufferScaleChanged( int state );
     void imageFilterChanged( int state );
+    void displayModeChanged( int state );
  signals:
     void showFPS( bool showFPS );
     void stretch( int stretch );
     void framebufferScale( int scale );
     void imageFilter( int filter );
+    void displayMode( int mode );
 private:
     Ui::videosettingsClass ui;
 };
