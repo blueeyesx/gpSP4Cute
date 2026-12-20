@@ -281,6 +281,7 @@ u32 updateSymbianInput()
 
     if (loadRom) {
         gpspLog(QString("ROM: applying switch on emulation thread %1").arg(nextRom));
+        m_rom = nextRom;
         save_game_config_file();
         if (load_gamepak((char*)nextRom.toLocal8Bit().constData()) == -1) {
             gpspLog("ROM: load_gamepak failed");
