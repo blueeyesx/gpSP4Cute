@@ -48,6 +48,7 @@ struct TGPSPSettings
     int iStretch;
     int iFramebufferScale;
     int iImageFilter;
+    int iDisplayMode; // 0=CPU, 1=OpenGL ES 2.0, 2=OpenGL ES 1.0
     int iTouchScale;
 };
 
