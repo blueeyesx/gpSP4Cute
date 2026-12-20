@@ -138,6 +138,7 @@ private:
     QImage m_fsrEasuBuf;
     // Recompute the expensive xBRZ image on alternate emulated frames.
     int m_xbrzFrameSkipCounter;
+    int m_fsrFrameSkipCounter;
     QPixmap m_dpadGraphics;
     QPixmap m_buttonsGraphics;
     QPixmap m_aGraphics;
