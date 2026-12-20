@@ -19,6 +19,7 @@
 
 
 #include "QBlitterWidget.h"
+#include "autolog.h"
 
 #include <QtGui/QImage>
 #include <QtGui/QPainter>
@@ -87,10 +88,13 @@ QBlitterWidget::~QBlitterWidget()
 void QBlitterWidget::render()
     {
 	__DEBUG_IN
+    gpspLog("VIDEO checkpoint: QBlitterWidget::render entered");
+    
     __DEBUG2("Rendering.. QThread::currentThreadId():", QThread::currentThreadId());
 	
 	if( !iDSA )
 		{
+		gpspLog("VIDEO checkpoint: no DSA; render skipped");
 		__DEBUG1("NO DSA, returning");
 		return;
 		}
@@ -101,15 +105,21 @@ void QBlitterWidget::render()
     	}
     
     TAcceleratedBitmapInfo bitmapInfo;
-    iDSBitmap->BeginUpdate(bitmapInfo);        
+    gpspLog("VIDEO checkpoint: before DSA BeginUpdate");
+    iDSBitmap->BeginUpdate(bitmapInfo);
+    gpspLog("VIDEO checkpoint: DSA BeginUpdate returned");        
     
     bitmapdata = (TUint8*) bitmapInfo.iAddress;
+    gpspLog("VIDEO checkpoint: before bitmapBlit");
     bitmapBlit( (TUint8*) g_screenptr, bitmapdata);
+    gpspLog("VIDEO checkpoint: bitmapBlit returned");
     
     iDSBitmap->EndUpdate(iStatus);
+    gpspLog("VIDEO checkpoint: DSA EndUpdate returned");
     
     //this is required for SE Satio, Vivaz, and S^3 phones
     iDSA->ScreenDevice()->Update();
+    gpspLog("VIDEO checkpoint: screen update returned");
     
     SetActive();
     __DEBUG_OUT
