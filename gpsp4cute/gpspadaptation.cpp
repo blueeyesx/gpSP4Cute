@@ -17,6 +17,7 @@
  * Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA
  */
 #include "gpspadaptation.h"
+#include "autolog.h"
 
 //some symbian headers
 #include <e32std.h>
@@ -96,11 +97,13 @@ void gpspadaptation::run()
     connect(this, SIGNAL(audioFrameReady()), m_audio, SLOT(FrameMixed()), Qt::BlockingQueuedConnection);
 
     __DEBUG3("Starting the gpsp, ROM and bios:", m_rom, m_settings.iBios );
+    gpspLog(QString("Emulator start; ROM=%1; BIOS=%2").arg(m_rom, m_settings.iBios));
     //Start the main in the emulator
     symbian_library_main( (u8*) m_rom.toStdString().c_str(),
         (u8*) m_settings.iBios.toStdString().c_str() );
 
     __DEBUG1("Main loop returned!");
+    gpspLog("Emulator main loop returned");
     disconnect(this, SIGNAL(frameblit()), m_blitter, SLOT(render()) );
     disconnect(this, SIGNAL(audioFrameReady()), m_audio, SLOT(FrameMixed()));
 
