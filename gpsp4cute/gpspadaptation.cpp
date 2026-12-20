@@ -31,6 +31,7 @@
 
 //qt headers
 #include <QDir>
+#include <QMutex>
 #include <QApplication>
 
 //gpsp stuff
@@ -43,7 +44,10 @@ gpspadaptation* g_gpspAdapt;
 u16* g_screenptr;
 quint8 paused;
 // Reset requests are executed by the emulation thread at its input checkpoint.
-static volatile int g_resetRequested = 0;
+static QMutex g_coreRequestMutex;
+static bool g_resetRequested = false;
+static bool g_romLoadRequested = false;
+static QString g_pendingRom;
 
 quint32 adaptationkey = 0;
 bool g_audioOn;
@@ -144,9 +148,11 @@ void gpspadaptation::ResetGame()
 {
     __DEBUG_IN
     gpspLog("RESET: request received from UI thread");
-    // Never reset CPU/core state directly from the UI thread. The emulation
-    // worker consumes this request in updateSymbianInput().
-    g_resetRequested = 1;
+    // The emulation worker consumes this request at its input checkpoint.
+    {
+        QMutexLocker locker(&g_coreRequestMutex);
+        g_resetRequested = true;
+    }
     paused = 0;
     gpspLog("RESET: request queued for emulation thread");
     __DEBUG_OUT
@@ -156,23 +162,24 @@ void gpspadaptation::LoadRom( QString aFileName,  TGPSPSettings settings )
 {
     __DEBUG_IN
     m_settings = settings;
-    m_rom = aFileName;
     paused = 0;
-    //m_audio->setVolume( settings.iVolume );
+    // First launch: run() reads m_rom before entering the core loop.
     if( !isRunning() )
         {
+        m_rom = aFileName;
+        gpspLog(QString("ROM: starting first game %1").arg(aFileName));
         __DEBUG1("thread wasn't yet running, starting the thread");
         start( QThread::LowPriority );
         }
     else
         {
-         //no need to start thread, let's just load new rom instead
-        save_game_config_file();
-            if(load_gamepak( (char*) aFileName.toStdString().c_str() ) == -1)
-                    __DEBUG1("Game load failed");
-        reset_gba();
-        reg[CHANGED_PC_STATUS] = 1;
-        g_retval = 1;
+        // ROM replacement must happen at the emulation thread's input
+        // checkpoint; calling load_gamepak/reset_gba from the UI thread
+        // races the active CPU and renderer.
+        QMutexLocker locker(&g_coreRequestMutex);
+        g_pendingRom = aFileName;
+        g_romLoadRequested = true;
+        gpspLog(QString("ROM: switch queued %1").arg(aFileName));
         }
     __DEBUG_OUT
     }
@@ -257,8 +264,35 @@ u32 updateSymbianInput()
         {
          symb_usleep(15000);
         }
-    if (g_resetRequested) {
-        g_resetRequested = 0;
+    QString nextRom;
+    bool loadRom = false;
+    bool resetGame = false;
+    {
+        QMutexLocker locker(&g_coreRequestMutex);
+        if (g_romLoadRequested) {
+            nextRom = g_pendingRom;
+            g_pendingRom.clear();
+            g_romLoadRequested = false;
+            loadRom = true;
+        }
+        resetGame = g_resetRequested;
+        g_resetRequested = false;
+    }
+
+    if (loadRom) {
+        gpspLog(QString("ROM: applying switch on emulation thread %1").arg(nextRom));
+        save_game_config_file();
+        if (load_gamepak((char*)nextRom.toLocal8Bit().constData()) == -1) {
+            gpspLog("ROM: load_gamepak failed");
+        } else {
+            gpspLog("ROM: load_gamepak succeeded");
+        }
+        reset_gba();
+        reg[CHANGED_PC_STATUS] = 1;
+        g_retval = 1;
+    }
+
+    if (resetGame) {
         gpspLog("RESET: executing doResetgpsp on emulation thread");
         doResetgpsp();
         g_retval = 1;
