@@ -59,7 +59,8 @@ EmuSettings::EmuSettings(QWidget *parent)
         antvideosettings =new videosettings( gpspsettings.iShowFPS,
                                             gpspsettings.iStretch,
                                             gpspsettings.iFramebufferScale,
-                                            gpspsettings.iImageFilter, this );
+                                            gpspsettings.iImageFilter,
+                                            gpspsettings.iDisplayMode, this );
 	antvideosettings->setGeometry(QRect(0, 0, 640, 230));
 	antvideosettings->hide();
 	
@@ -99,6 +100,7 @@ EmuSettings::EmuSettings(QWidget *parent)
         connect( antvideosettings, SIGNAL(stretch(int)), this, SLOT( stretch(int) ));
         connect( antvideosettings, SIGNAL(framebufferScale(int)), this, SLOT(framebufferScale(int)));
         connect( antvideosettings, SIGNAL(imageFilter(int)), this, SLOT(imageFilter(int)));
+        connect( antvideosettings, SIGNAL(displayMode(int)), this, SLOT(displayMode(int)));
 
 	//connect filewidget
 	connect( fileview, SIGNAL(loadROM()), this, SLOT( loadROM()));
@@ -272,6 +274,12 @@ void EmuSettings::imageFilter( int filter )
 {
     settingsChanged = true;
     gpspsettings.iImageFilter = qBound(0, filter, 10);
+}
+
+void EmuSettings::displayMode( int mode )
+{
+    settingsChanged = true;
+    gpspsettings.iDisplayMode = qBound(0, mode, 2);
 }
 
 void EmuSettings::buttonOpacity( int opacity )
@@ -539,6 +547,7 @@ void EmuSettings::setDefaultSettings()
         gpspsettings.iStretch = 0; // 3:2
         gpspsettings.iFramebufferScale = 2; // 2x default
         gpspsettings.iImageFilter = 0; // None
+        gpspsettings.iDisplayMode = 0; // CPU renderer remains the default
         gpspsettings.iButtonOpacity = 4;
         gpspsettings.iButtonSettings = 0;
         gpspsettings.iTouchScale = 100;
@@ -570,6 +579,7 @@ void EmuSettings::savecurrentSettings()
         settings.setValue("gpsp_Stretch", gpspsettings.iStretch);
         settings.setValue("gpsp_FramebufferScale", gpspsettings.iFramebufferScale);
         settings.setValue("gpsp_ImageFilter", gpspsettings.iImageFilter);
+        settings.setValue("gpsp_DisplayMode", gpspsettings.iDisplayMode);
         settings.setValue("gpsp_ButtonSettings", gpspsettings.iButtonSettings);
         settings.setValue("gpsp_TouchScale", gpspsettings.iTouchScale);
 	settings.sync();
@@ -607,6 +617,7 @@ void EmuSettings::loadSettings()
         gpspsettings.iStretch = qBound(0, settings.value("gpsp_Stretch", 0).toInt(), 2);
         gpspsettings.iFramebufferScale = qBound(0, settings.value("gpsp_FramebufferScale", 2).toInt(), 4);
         gpspsettings.iImageFilter = qBound(0, settings.value("gpsp_ImageFilter", 0).toInt(), 10);
+        gpspsettings.iDisplayMode = qBound(0, settings.value("gpsp_DisplayMode", 0).toInt(), 2);
         gpspsettings.iButtonSettings = settings.value("gpsp_ButtonSettings").toInt();
         gpspsettings.iTouchScale = settings.value("gpsp_TouchScale", 100).toInt();
 	__DEBUG_OUT
