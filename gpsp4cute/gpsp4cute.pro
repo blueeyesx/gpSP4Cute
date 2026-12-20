@@ -4,7 +4,7 @@ TARGET = gpsp
 QT += core \
     gui
 
-HEADERS += autolog.h \\
+HEADERS += autolog.h \
     filewidget.h \
     dpadwidget.h \
     QRemoteControlKeys.h \
@@ -27,7 +27,7 @@ HEADERS += autolog.h \\
     types.h \
     xbrz.h
     
-SOURCES += autolog.cpp \\
+SOURCES += autolog.cpp \
     cuteErrorDialog.cpp \
     filewidget.cpp \
     dpadwidget.cpp \
