@@ -264,7 +264,9 @@ void symbian_blit( const u16* screen )
         firstFrameLogged = true;
         gpspLog("CORE checkpoint: first framebuffer blit");
     }
+    gpspLog("CORE checkpoint: framebuffer blit dispatch");
     g_gpspAdapt->blit( (quint16*) screen );
+    gpspLog("CORE checkpoint: framebuffer blit returned");
     __DEBUG_OUT
 }
 
