@@ -42,6 +42,8 @@ gpspadaptation* g_gpspAdapt;
 
 u16* g_screenptr;
 quint8 paused;
+// Reset requests are executed by the emulation thread at its input checkpoint.
+static volatile int g_resetRequested = 0;
 
 quint32 adaptationkey = 0;
 bool g_audioOn;
@@ -141,9 +143,12 @@ void gpspadaptation::Stop()
 void gpspadaptation::ResetGame()
 {
     __DEBUG_IN
-    doResetgpsp();
+    gpspLog("RESET: request received from UI thread");
+    // Never reset CPU/core state directly from the UI thread. The emulation
+    // worker consumes this request in updateSymbianInput().
+    g_resetRequested = 1;
     paused = 0;
-    g_retval = 1;
+    gpspLog("RESET: request queued for emulation thread");
     __DEBUG_OUT
 }
 
@@ -252,6 +257,13 @@ u32 updateSymbianInput()
         {
          symb_usleep(15000);
         }
+    if (g_resetRequested) {
+        g_resetRequested = 0;
+        gpspLog("RESET: executing doResetgpsp on emulation thread");
+        doResetgpsp();
+        g_retval = 1;
+        gpspLog("RESET: doResetgpsp returned");
+    }
     return g_adaption->getGpspKeys();
     __DEBUG_OUT
 }
@@ -374,23 +386,27 @@ void mixAudio( )
 //Debug helpers for the C-side
 void WriteLOG( char* x )
 {
+    gpspLog(QString("CORE: %1").arg(QString::fromLocal8Bit(x ? x : "(null)")));
     __DEBUG1(x);
 }
 void WriteLOG1( char* x, char* v )
 {
+    gpspLog(QString("CORE: %1 %2").arg(QString::fromLocal8Bit(x ? x : "(null)"), QString::fromLocal8Bit(v ? v : "(null)")));
     __DEBUG2(x,v);
 }
 void WriteLOG2( char* x, char* v, char* v1 )
 {
+    gpspLog(QString("CORE: %1 %2 %3").arg(QString::fromLocal8Bit(x ? x : "(null)"), QString::fromLocal8Bit(v ? v : "(null)"), QString::fromLocal8Bit(v1 ? v1 : "(null)")));
     __DEBUG3(x,v,v1);
 }
 void WriteLOG3( char* x, char* v, char* v1, char* v2 )
 {
-__DEBUG4(x,v,v1,v2);
+    gpspLog(QString("CORE: %1 %2 %3 %4").arg(QString::fromLocal8Bit(x ? x : "(null)"), QString::fromLocal8Bit(v ? v : "(null)"), QString::fromLocal8Bit(v1 ? v1 : "(null)"), QString::fromLocal8Bit(v2 ? v2 : "(null)")));
+    __DEBUG4(x,v,v1,v2);
 }
 void WriteLOG4( char* x, char* v, char* v1, char* v2, char* v3 )
 {
-
+    gpspLog(QString("CORE: %1 %2 %3 %4 %5").arg(QString::fromLocal8Bit(x ? x : "(null)"), QString::fromLocal8Bit(v ? v : "(null)"), QString::fromLocal8Bit(v1 ? v1 : "(null)"), QString::fromLocal8Bit(v2 ? v2 : "(null)"), QString::fromLocal8Bit(v3 ? v3 : "(null)")));
 }
 
 void InitDEBUG()
