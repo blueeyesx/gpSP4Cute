@@ -26,7 +26,7 @@ static void gpspQtMessageHandler(QtMsgType type, const char *message)
 
 void gpspLogInit()
 {
-    QMutexLocker lock(&g_logMutex);
+    { QMutexLocker lock(&g_logMutex);
     const QString directory = "E:/gpSP4Cute/logs";
     QDir dir;
     if (!dir.exists(directory))
@@ -40,6 +40,7 @@ void gpspLogInit()
             << " ==========\n";
         out.flush();
         file.close();
+    }
     }
     qInstallMsgHandler(gpspQtMessageHandler);
     gpspLog("Automatic logging initialized");
