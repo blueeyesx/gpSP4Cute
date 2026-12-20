@@ -132,7 +132,7 @@ MEmulatorAdaptation* g_adaption;
 extern u16* g_screenptr;
 
 gpsp4Qt::gpsp4Qt(QWidget *parent)
-    : QWidget(parent), m_buf(NULL), m_xbrzFrameSkipCounter(0), m_softKeys(0), m_hardKeys(0), m_errorDialog(NULL), m_inMenu(false), m_layoutEditMode(false), m_dragTouchIndex(-1)
+    : QWidget(parent), m_buf(NULL), m_xbrzFrameSkipCounter(0), m_fsrFrameSkipCounter(0), m_softKeys(0), m_hardKeys(0), m_errorDialog(NULL), m_inMenu(false), m_layoutEditMode(false), m_dragTouchIndex(-1)
 {
     // sane defaults until the real settings arrive from the menu
     m_settings.iVersion = 0;
@@ -257,7 +257,17 @@ void gpsp4Qt::render()
     if (!isXbrzFilter)
         m_xbrzFrameSkipCounter = 0;
 
-    if (!skipXbrzFrame)
+    // The full 2x EASU + RCAS pipeline is too costly for ARMv6.
+    // Use a 1.5x intermediate and refresh it once every eight emulator
+    // frames. The cached image is still painted on every frame, so game
+    // execution is not forced to wait for a fresh upscale each frame.
+    const bool isFsrFilter = (m_settings.iImageFilter == 10);
+    const bool skipFsrFrame = isFsrFilter &&
+                              ((m_fsrFrameSkipCounter++ & 7) != 0);
+    if (!isFsrFilter)
+        m_fsrFrameSkipCounter = 0;
+
+    if (!skipXbrzFrame && !skipFsrFrame)
     {
         if (m_settings.iImageFilter == 1)
             m_filteredBuf = m_buf->scaled(GBA_SCREEN_WIDTH * 2,
@@ -288,8 +298,8 @@ void gpsp4Qt::render()
             m_filteredBuf = super2xSaI(*m_buf);
         else if (m_settings.iImageFilter == 10)
             fsr1CpuUpscaleReusable(*m_buf,
-                                   GBA_SCREEN_WIDTH * 2,
-                                   GBA_SCREEN_HEIGHT * 2,
+                                   GBA_SCREEN_WIDTH * 3 / 2,
+                                   GBA_SCREEN_HEIGHT * 3 / 2,
                                    0.2f,
                                    m_fsrSourceBuf,
                                    m_fsrEasuBuf,
