@@ -20,7 +20,7 @@
 
 #include "videosettings.h"
 
-videosettings::videosettings( bool showFps, int stretch, int framebufferScale, int imageFilter, QWidget *parent)
+videosettings::videosettings( bool showFps, int stretch, int framebufferScale, int imageFilter, int displayMode, QWidget *parent)
     : QWidget(parent)
 {
     ui.setupUi(this);
@@ -28,11 +28,13 @@ videosettings::videosettings( bool showFps, int stretch, int framebufferScale, i
     ui.strechSettings->setCurrentIndex( stretch );
     ui.framebufferScale->setCurrentIndex( framebufferScale );
     ui.imageFilter->setCurrentIndex( imageFilter );
+    ui.displayMode->setCurrentIndex( qBound(0, displayMode, 2) );
 
     connect(ui.showFPSbox, SIGNAL(stateChanged(int)), this, SLOT(showFPSChecked(int)));
     connect(ui.strechSettings, SIGNAL(currentIndexChanged(int)), this, SLOT(stretchIndexChecked(int)));
     connect(ui.framebufferScale, SIGNAL(currentIndexChanged(int)), this, SLOT(framebufferScaleChanged(int)));
     connect(ui.imageFilter, SIGNAL(currentIndexChanged(int)), this, SLOT(imageFilterChanged(int)));
+    connect(ui.displayMode, SIGNAL(currentIndexChanged(int)), this, SLOT(displayModeChanged(int)));
 
 }
 
@@ -60,4 +62,9 @@ void videosettings::framebufferScaleChanged( int state )
 void videosettings::imageFilterChanged( int state )
 {
    emit (imageFilter( state ));
+}
+
+void videosettings::displayModeChanged( int state )
+{
+   emit (displayMode( state ));
 }
