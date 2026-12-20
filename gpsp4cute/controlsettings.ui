@@ -11,6 +11,9 @@
   <property name="windowTitle">
    <string>Controls</string>
   </property>
+  <property name="font">
+   <font><pointsize>12</pointsize></font>
+  </property>
   <layout class="QVBoxLayout" name="verticalLayout">
    <property name="spacing"><number>10</number></property>
    <property name="margin"><number>10</number></property>
