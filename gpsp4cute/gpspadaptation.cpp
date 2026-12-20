@@ -46,6 +46,8 @@ quint8 paused;
 // Reset requests are executed by the emulation thread at its input checkpoint.
 static QMutex g_coreRequestMutex;
 static bool g_resetRequested = false;
+static bool g_stateLoadRequested = false;
+static int g_pendingStateSlot = 0;
 static bool g_romLoadRequested = false;
 static QString g_pendingRom;
 
@@ -194,8 +196,15 @@ void gpspadaptation::savegpspState( int aState )
 void gpspadaptation::loadgpspState( int aState )
 {
     __DEBUG_IN
-    loadState( aState );
-    g_retval = 1;
+    // Save-state I/O and CPU/register restoration must run on the emulator
+    // thread, never directly from the UI thread.
+    {
+        QMutexLocker locker(&g_coreRequestMutex);
+        g_pendingStateSlot = aState;
+        g_stateLoadRequested = true;
+    }
+    paused = 0;
+    gpspLog(QString("STATE: load request queued; slot=%1").arg(aState));
     __DEBUG_OUT
 }
 
@@ -272,6 +281,8 @@ u32 updateSymbianInput()
     QString nextRom;
     bool loadRom = false;
     bool resetGame = false;
+    bool loadStateRequest = false;
+    int stateSlot = 0;
     {
         QMutexLocker locker(&g_coreRequestMutex);
         if (g_romLoadRequested) {
@@ -282,6 +293,9 @@ u32 updateSymbianInput()
         }
         resetGame = g_resetRequested;
         g_resetRequested = false;
+        loadStateRequest = g_stateLoadRequested;
+        stateSlot = g_pendingStateSlot;
+        g_stateLoadRequested = false;
     }
 
     if (loadRom) {
@@ -296,6 +310,13 @@ u32 updateSymbianInput()
         reset_gba();
         reg[CHANGED_PC_STATUS] = 1;
         g_retval = 1;
+    }
+
+    if (loadStateRequest) {
+        gpspLog(QString("STATE: executing loadState on emulation thread; slot=%1").arg(stateSlot));
+        loadState((u32)stateSlot);
+        g_retval = 1;
+        gpspLog(QString("STATE: loadState returned; slot=%1").arg(stateSlot));
     }
 
     if (resetGame) {
