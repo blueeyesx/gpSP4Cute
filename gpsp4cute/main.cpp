@@ -21,6 +21,7 @@
 #include "cuteDebug.h"
 #include "viewcontroller.h"
 #include "relocutils.h"
+#include "autolog.h"
 
 #include <QtGui>
 #include <QApplication>
@@ -47,6 +48,8 @@ BEGIN_RELOCATED_CODE(0x10000000);
    //init all the basic symbian stuff
    init_symbian_stuff();
    QApplication a(argc, argv);
+   gpspLogInit();
+   gpspLog("Application startup");
    loadStyleSheet();
     
    ViewController* vc = new ViewController();
