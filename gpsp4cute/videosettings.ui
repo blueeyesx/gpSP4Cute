@@ -8,6 +8,19 @@
    <property name="spacing"><number>4</number></property>
    <property name="margin"><number>4</number></property>
    <item>
+    <layout class="QHBoxLayout" name="displayModeLayout">
+     <item><widget class="QLabel" name="displayModeLabel"><property name="minimumSize"><size><width>205</width><height>42</height></size></property><property name="text"><string>Display Mode</string></property></widget></item>
+     <item>
+      <widget class="QComboBox" name="displayMode">
+       <property name="minimumSize"><size><width>350</width><height>42</height></size></property>
+       <item><property name="text"><string>CPU</string></property></item>
+       <item><property name="text"><string>OpenGL ES 2.0</string></property></item>
+       <item><property name="text"><string>OpenGL ES 1.0</string></property></item>
+      </widget>
+     </item>
+    </layout>
+   </item>
+   <item>
     <layout class="QHBoxLayout" name="framebufferLayout">
      <item><widget class="QLabel" name="framebufferLabel"><property name="minimumSize"><size><width>205</width><height>42</height></size></property><property name="text"><string>Framebuffer Scale</string></property></widget></item>
      <item>
