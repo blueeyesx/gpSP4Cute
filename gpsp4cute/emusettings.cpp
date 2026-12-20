@@ -483,6 +483,19 @@ void EmuSettings::loadStateButtonClicked()
 		settingsChanged = false;
     	}
 	int state = ui.saveSlotBox->currentIndex();
+
+    // A save state cannot be restored until the emulator core has loaded
+    // its ROM and BIOS. On a fresh application launch, initialize the last
+    // selected game first; queue LoadState immediately afterward so the
+    // adaptation thread starts with valid ROM/BIOS paths.
+    if( !romloaded )
+        {
+        if( gpspsettings.iLastROM.length() < 3 )
+            return;
+        emit( LoadROM( gpspsettings.iLastROM, gpspsettings ) );
+        romloaded = true;
+        }
+
 	emit( LoadState(state) );
 	__DEBUG_OUT
 	}
