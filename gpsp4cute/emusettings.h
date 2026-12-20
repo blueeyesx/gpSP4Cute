@@ -69,6 +69,7 @@ public slots:
     void stretch( int stretch );
     void framebufferScale( int scale );
     void imageFilter( int filter );
+    void displayMode( int mode );
     void buttonOpacity( int opacity );
     void keyconfigDone();
     void exit();
