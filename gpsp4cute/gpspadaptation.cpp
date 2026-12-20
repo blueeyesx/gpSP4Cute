@@ -98,6 +98,7 @@ void gpspadaptation::run()
 
     __DEBUG3("Starting the gpsp, ROM and bios:", m_rom, m_settings.iBios );
     gpspLog(QString("Emulator start; ROM=%1; BIOS=%2").arg(m_rom, m_settings.iBios));
+    gpspLog("CORE checkpoint: entering symbian_library_main");
     //Start the main in the emulator
     symbian_library_main( (u8*) m_rom.toStdString().c_str(),
         (u8*) m_settings.iBios.toStdString().c_str() );
@@ -258,6 +259,11 @@ u32 updateSymbianInput()
 void symbian_blit( const u16* screen )
 {
     __DEBUG_IN
+    static bool firstFrameLogged = false;
+    if (!firstFrameLogged) {
+        firstFrameLogged = true;
+        gpspLog("CORE checkpoint: first framebuffer blit");
+    }
     g_gpspAdapt->blit( (quint16*) screen );
     __DEBUG_OUT
 }
