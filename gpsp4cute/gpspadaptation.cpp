@@ -239,6 +239,11 @@ QString gpspadaptation::gameconfigpath()
     return drive;
 }
 
+void gpspadaptation::setCurrentRom( const QString& rom )
+{
+    m_rom = rom;
+}
+
 QString gpspadaptation::getMainpath()
 {
     QDir dir(m_rom);
@@ -281,7 +286,7 @@ u32 updateSymbianInput()
 
     if (loadRom) {
         gpspLog(QString("ROM: applying switch on emulation thread %1").arg(nextRom));
-        m_rom = nextRom;
+        g_gpspAdapt->setCurrentRom(nextRom);
         save_game_config_file();
         if (load_gamepak((char*)nextRom.toLocal8Bit().constData()) == -1) {
             gpspLog("ROM: load_gamepak failed");
