@@ -56,6 +56,7 @@ public:
     void updateSettings( TGPSPSettings settings );
     QString gameconfigpath();
     QString getMainpath();
+    void setCurrentRom( const QString& rom );
     void showErrorNote( QString message );
     void audioFrameMixed();
 
